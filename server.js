@@ -84,6 +84,8 @@ function snapshot(room) {
   return {
     code: room.code,
     videoUrl: room.videoUrl,
+    // Salas do app de TV compartilham "conteúdo" (título/episódio ou canal); salas do site, só o link do vídeo.
+    content: room.content || (room.videoUrl ? { k: 'url', url: room.videoUrl } : null),
     state: { playing: room.state.playing, time: currentTime(room.state) },
     members: [...room.members.values()],
   };
@@ -107,8 +109,24 @@ io.on('connection', (socket) => {
     let room = rooms.get(code);
     let isHost = false;
     let hostToken;
+    const isTv = !!(payload && payload.app === 'tv'); // app Android "The Original TV Juntos"
 
-    if (!room) {
+    if (!room && isTv) {
+      if (!payload.create) return reply({ error: 'Essa sala não existe. Peça para quem criou abrir a sala primeiro.' });
+      hostToken = crypto.randomBytes(16).toString('hex');
+      room = {
+        code,
+        videoUrl: null,
+        content: null,
+        hostToken,
+        hostSocketId: null,
+        state: { playing: false, time: 0, updatedAt: Date.now() },
+        members: new Map(),
+        emptySince: null,
+      };
+      rooms.set(code, room);
+      isHost = true;
+    } else if (!room) {
       const videoUrl = toDirectVideoUrl(payload && payload.videoUrl);
       if (!videoUrl) {
         return reply({ error: 'Essa sala ainda não existe. Cole o link do vídeo para criá-la.', needsVideo: true });
@@ -134,6 +152,10 @@ io.on('connection', (socket) => {
       if (room.hostSocketId) room.members.delete(room.hostSocketId);
       room.hostSocketId = null;
       if (old) old.disconnect(true);
+    } else if (room.videoUrl === null && !isTv) {
+      return reply({ error: 'Essa sala é do aplicativo de TV. Entre pelo app.' });
+    } else if (isTv && payload.create) {
+      return reply({ error: 'Esse código de sala já está em uso. Escolha outro.' });
     }
 
     if (isHost) room.hostSocketId = socket.id;
@@ -163,6 +185,20 @@ io.on('connection', (socket) => {
     socket.to(room.code).emit('sync', { action: msg.action, playing, time });
   });
 
+  // App de TV: quem criou a sala escolhe o conteúdo (filme, episódio ou canal) para todos.
+  socket.on('set-content', (content, ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    const room = hostRoom();
+    if (!room) return reply({ error: 'Só quem criou a sala pode escolher o conteúdo.' });
+    if (!content || typeof content !== 'object' || typeof content.k !== 'string' || JSON.stringify(content).length > 2000) {
+      return reply({ error: 'Conteúdo inválido.' });
+    }
+    room.content = content;
+    room.state = { playing: false, time: 0, updatedAt: Date.now() };
+    socket.to(room.code).emit('content', content);
+    reply({ ok: true });
+  });
+
   socket.on('change-video', (rawUrl, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
     const room = hostRoom();
@@ -170,8 +206,10 @@ io.on('connection', (socket) => {
     const videoUrl = toDirectVideoUrl(rawUrl);
     if (!videoUrl) return reply({ error: 'Link inválido.' });
     room.videoUrl = videoUrl;
+    room.content = null;
     room.state = { playing: false, time: 0, updatedAt: Date.now() };
     io.to(room.code).emit('video', videoUrl);
+    io.to(room.code).emit('content', { k: 'url', url: videoUrl }); // para quem está no app de TV
     reply({ ok: true });
   });
 

@@ -29,3 +29,17 @@ A porta pode ser alterada com a variável `PORT`. Para usar a dois em lugares di
 - Prefira **.mp4 (H.264/AAC)**, que toca em todos os navegadores. Outros links diretos para arquivos de vídeo também funcionam.
 
 O vídeo é carregado diretamente do YouTube/Drive/Dropbox pelo navegador de cada pessoa; o servidor só troca as mensagens de sincronização.
+
+## App de TV (Android) — "Original Juntos"
+
+O servidor também atende o aplicativo **Original Juntos** (Android TV, Fire Stick, tablet e celular), que toca filmes, séries e canais do The Original TV em sincronia, usando as mesmas salas por código.
+
+Diferenças em relação ao site:
+
+- A sala do app compartilha **conteúdo** (filme/episódio ou canal), não um link de vídeo. Cada aparelho resolve o seu próprio link de vídeo; o servidor só troca mensagens.
+- Quem cria a sala escolhe o conteúdo e controla (como no site); o convidado acompanha.
+- Salas do app e do site ficam separadas: o site recusa entrar em sala do app. O app entra em salas criadas no site se o vídeo for um link direto (Dropbox/Drive/mp4); vídeos do YouTube só tocam no navegador.
+
+Eventos novos (além de `join`, `control`, `chat`, `heart`): `set-content` (só quem criou) e `content` (para os demais). `join` aceita `{ app: 'tv', create: true|false }`.
+
+Testes: `npm install && npm test`.
