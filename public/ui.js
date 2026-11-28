@@ -1,4 +1,4 @@
-// The Original TV (web) — telas: Ao vivo, Filmes e séries, Buscar, Favoritos, Histórico e Juntos.
+// Cine Casal (web) — telas: Ao vivo, Filmes e séries, Buscar, Favoritos, Histórico e Juntos.
 (function () {
   const $ = (id) => document.getElementById(id);
   const view = $('view');

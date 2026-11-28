@@ -1,6 +1,6 @@
-# The Original TV — versão web 📺
+# Cine Casal — versão web 💕
 
-Site para assistir **canais ao vivo**, **filmes e séries** pelo navegador (PC, Android e iPhone) e **assistir junto, em sincronia**, com outras pessoas. É a versão web do aplicativo The Original TV; o mesmo servidor também atende os aplicativos **Original Juntos** (Android) e outros que usem as salas.
+Site para assistir **canais ao vivo**, **filmes e séries** pelo navegador (PC, Android e iPhone) e **assistir junto, em sincronia**, com outras pessoas. O mesmo servidor também atende o aplicativo **Cine Casal** para Android (TV, Fire Stick, tablet e celular) e outros que usem as salas.
 
 ## O que tem
 

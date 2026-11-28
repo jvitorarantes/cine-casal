@@ -109,7 +109,7 @@ io.on('connection', (socket) => {
     let room = rooms.get(code);
     let isHost = false;
     let hostToken;
-    const isTv = !!(payload && payload.app === 'tv'); // app Android "The Original TV Juntos"
+    const isTv = !!(payload && payload.app === 'tv'); // app Android "Cine Casal"
     const temToken = !!(payload && payload.hostToken && room && payload.hostToken === room.hostToken);
 
     // Sala do app/site "Juntos" que ficou vazia (resto de uma sessão anterior, guardado só para o criador voltar

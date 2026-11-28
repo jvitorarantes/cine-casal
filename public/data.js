@@ -1,4 +1,4 @@
-// The Original TV (web) — camada de dados.
+// Cine Casal (web) — camada de dados.
 // Lê as duas listas (canais e filmes/séries) e descobre os links de vídeo.
 // É a versão em JavaScript do Repo.java do app Android; o formato dos arquivos está em docs/02-FORMATO-DAS-LISTAS.md.
 (function () {
