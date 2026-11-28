@@ -1,4 +1,4 @@
-// The Original TV (web) — sala "Assistir juntos".
+// Cine Casal (web) — sala "Assistir juntos".
 // Fala com o servidor (Socket.IO) no mesmo protocolo do app Android: quem cria a sala controla; os outros acompanham.
 (function () {
   const R = {

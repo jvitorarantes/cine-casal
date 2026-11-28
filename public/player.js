@@ -1,4 +1,4 @@
-// The Original TV (web) — player.
+// Cine Casal (web) — player.
 // Toca canais e filmes/séries (HLS e MP4) e, dentro de uma sala, mantém todos em sincronia:
 // quem criou a sala envia play/pausa/avançar/batimento; os convidados acompanham.
 (function () {
