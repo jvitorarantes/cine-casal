@@ -80,6 +80,43 @@ const ok = (m) => console.log('OK  ', m);
   await emit(web2, 'change-video', 'https://www.dropbox.com/scl/fi/abc/video.mp4?rlkey=k&dl=0');
   m = await p; assert(m.k === 'url' && m.url.includes('dl.dropboxusercontent.com')); ok('troca de vídeo no site chega ao app de TV');
 
+  // 12. Recriar a sala com o mesmo código depois que todos saíram: começa do zero
+  {
+    const a = mk(), b = mk(), c = mk(), d = mk(), e = mk();
+    await Promise.all([a, b, c, d, e].map(x => new Promise(r => x.on('connect', r))));
+    let r = await emit(a, 'join', { app: 'tv', name: 'Dono', code: 'REUSO', create: true }); assert(r.ok);
+    const tok = r.hostToken;
+    await emit(a, 'set-content', { k: 'vod', title: 'Filme Antigo' });
+    a.emit('control', { action: 'play', time: 500 }); await wait(150);
+    a.disconnect(); await wait(300);                                   // todos saíram: sala vazia
+    r = await emit(b, 'join', { app: 'tv', name: 'Visita', code: 'REUSO' });
+    assert(r.error && /não existe/.test(r.error)); ok('convidado não entra numa sala vazia da sessão passada');
+    r = await emit(c, 'join', { app: 'tv', name: 'Novo', code: 'REUSO', create: true });
+    assert(r.ok && r.isHost && r.room.content === null && r.room.state.time === 0 && !r.room.state.playing);
+    ok('mesmo código criado de novo (outro aparelho) começa do zero, sem o filme antigo');
+    r = await emit(d, 'join', { app: 'tv', name: 'Bia', code: 'REUSO' });
+    assert(r.ok && r.room.content === null); ok('quem entra na sala nova não abre o filme antigo');
+    const f = mk(); await new Promise(x => f.on('connect', x));
+    r = await emit(f, 'join', { app: 'tv', name: 'Outro', code: 'REUSO', create: true });
+    assert(r.error && /em uso/.test(r.error)); f.disconnect(); ok('com gente na sala, o código continua "em uso"');
+    c.disconnect(); d.disconnect(); await wait(300);
+    // mesmo criador (com o token) recria o código vazio: também recomeça limpo
+    const g = mk(); await new Promise(x => g.on('connect', x));
+    r = await emit(g, 'join', { app: 'tv', name: 'Dono', code: 'REUSO2', create: true }); assert(r.ok); const t2 = r.hostToken;
+    await emit(g, 'set-content', { k: 'vod', title: 'Outro Filme' }); g.disconnect(); await wait(300);
+    const h2 = mk(); await new Promise(x => h2.on('connect', x));
+    r = await emit(h2, 'join', { app: 'tv', name: 'Dono', code: 'REUSO2', create: true, hostToken: t2 });
+    assert(r.ok && r.isHost && r.room.content === null); ok('o criador recria o próprio código e começa do zero');
+    // queda de rede (criador volta com o token, sem "criar"): continua de onde estava
+    await emit(h2, 'set-content', { k: 'vod', title: 'Em andamento' }); const g2 = mk(); await new Promise(x => g2.on('connect', x));
+    await emit(g2, 'join', { app: 'tv', name: 'Ana', code: 'REUSO2' });
+    h2.disconnect(); await wait(200);
+    const h3 = mk(); await new Promise(x => h3.on('connect', x));
+    r = await emit(h3, 'join', { app: 'tv', name: 'Dono', code: 'REUSO2', hostToken: t2 });
+    assert(r.ok && r.isHost && r.room.content.title === 'Em andamento'); ok('queda de rede: o criador volta com o token e a sessão continua');
+    [a, b, e, g2, h3].forEach(x => x.disconnect());
+  }
+
   console.log('\nTODOS OS TESTES PASSARAM');
   process.exit(0);
 })().catch(e => { console.error('FALHOU:', e.message); process.exit(1); });

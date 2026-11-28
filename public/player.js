@@ -17,10 +17,29 @@
   function showWarn(html) { const w = $('p-warn'); w.innerHTML = html; w.classList.remove('hidden'); setStatus(''); showBars(true); }
   function hideWarn() { $('p-warn').classList.add('hidden'); }
 
+  const BARRAS = ['p-top', 'p-bar', 'p-guest'];
   function showBars(keep) {
-    $('p-top').classList.remove('off');
+    BARRAS.forEach((i) => $(i).classList.remove('off'));
     clearTimeout(hideTimer);
-    if (!keep) hideTimer = setTimeout(() => { if (!$('p-warn').classList.contains('hidden')) return; $('p-top').classList.add('off'); }, 3500);
+    // Pausado (ou com aviso na tela): as barras ficam. Tocando: somem depois de 3,5 s e voltam ao tocar/mexer o mouse.
+    if (!keep) hideTimer = setTimeout(() => {
+      if (!$('p-warn').classList.contains('hidden') || (video && video.paused)) return;
+      BARRAS.forEach((i) => $(i).classList.add('off'));
+    }, 3500);
+  }
+
+  const fmtT = (n) => {
+    n = Math.max(0, Math.floor(n || 0));
+    const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = String(n % 60).padStart(2, '0');
+    return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s;
+  };
+  let arrastando = false;
+  function atualizarBarra() {
+    if (!video) return;
+    const dur = isFinite(video.duration) ? video.duration : 0;
+    $('p-time').textContent = dur ? fmtT(video.currentTime) + ' / ' + fmtT(dur) : fmtT(video.currentTime);
+    if (dur && !arrastando) $('p-seek').value = String(Math.round((video.currentTime / dur) * 1000));
+    $('p-play').textContent = video.paused ? '▶' : '⏸';
   }
 
   function destruirHls() { if (hls) { try { hls.destroy(); } catch (e) { /* já destruído */ } hls = null; } }
@@ -34,6 +53,15 @@
       if (pendingPlay && host() && st && st.kind !== 'live') { pendingPlay = false; TVRoom.control('play', video.currentTime); }
     });
     video.addEventListener('canplay', () => { if (follow()) applyExpected(true); });
+    video.addEventListener('timeupdate', atualizarBarra);
+    video.addEventListener('durationchange', atualizarBarra);
+    video.addEventListener('play', atualizarBarra);
+    video.addEventListener('pause', () => { atualizarBarra(); showBars(true); });
+    // Controles próprios (os do navegador somem e, no celular, ninguém acha): play/pausa, minutos e barra de avançar.
+    $('p-play').onclick = () => { if (follow() || !video.src) return; if (video.paused) video.play().catch(() => {}); else video.pause(); };
+    const seek = $('p-seek');
+    seek.addEventListener('input', () => { arrastando = true; if (isFinite(video.duration)) $('p-time').textContent = fmtT((seek.value / 1000) * video.duration) + ' / ' + fmtT(video.duration); });
+    seek.addEventListener('change', () => { arrastando = false; if (!follow() && isFinite(video.duration)) video.currentTime = (seek.value / 1000) * video.duration; });
     video.addEventListener('waiting', () => setStatus('Carregando…'));
     video.addEventListener('error', () => onFail());
     video.addEventListener('play', () => {
@@ -71,12 +99,36 @@
     });
   }
 
-  function tela() {
-    const box = $('player');
-    if (document.fullscreenElement) document.exitFullscreen();
-    else if (box.requestFullscreen) box.requestFullscreen();
-    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
+  const emPe = () => window.innerHeight > window.innerWidth;
+  const fsAtivo = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function girar(on) { $('player').classList.toggle('rot', on); }
+
+  // Tela cheia: na página inteira (para o chat, avisos e corações continuarem visíveis), deitando a tela do celular.
+  async function tela() {
+    const raiz = document.documentElement;
+    if (fsAtivo()) {
+      try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* já saiu */ }
+      return;
+    }
+    if ($('player').classList.contains('rot')) { girar(false); return; }
+    const pedir = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+    if (pedir) {
+      try { await pedir.call(raiz, { navigationUI: 'hide' }); } catch (e) { /* tenta o plano B */ }
+      if (fsAtivo()) {
+        // Android: trava em paisagem. Se o aparelho não deixar (ou a tela não deitar de fato), deita o player pelo CSS.
+        try { await screen.orientation.lock('landscape'); } catch (e) { /* confere abaixo */ }
+        await new Promise((r) => setTimeout(r, 500));
+        if (fsAtivo() && emPe()) girar(true);
+        return;
+      }
+    }
+    if (video.webkitEnterFullscreen && video.readyState > 0) { try { video.webkitEnterFullscreen(); return; } catch (e) { /* plano C */ } } // iPhone
+    if (emPe()) girar(true);
   }
+  document.addEventListener('fullscreenchange', () => {
+    if (!fsAtivo()) { try { screen.orientation.unlock(); } catch (e) { /* sem suporte */ } girar(false); }
+  });
+  window.addEventListener('resize', () => { if (!emPe()) girar(false); }); // o celular foi deitado de verdade
 
   // ------------------------------------------------------------- abrir
   P.isOpen = () => !!st && !$('player').classList.contains('hidden');
@@ -91,8 +143,15 @@
     hideWarn();
     $('p-unlock').classList.add('hidden');
     const guest = follow();
-    video.controls = !guest;                         // convidado não tem controles: quem criou a sala controla
-    $('p-guest').classList.toggle('hidden', !guest);
+    video.controls = false;                          // usamos a barra própria (#p-bar)
+    $('p-guest').classList.toggle('hidden', !guest); // convidado só acompanha: quem criou a sala controla
+    $('p-play').classList.toggle('hidden', guest);
+    $('p-seek').disabled = guest;
+    const aoVivo = st.kind === 'live';
+    $('p-seek').classList.toggle('hidden', aoVivo);
+    $('p-time').classList.toggle('hidden', aoVivo);
+    $('p-bar').classList.toggle('hidden', aoVivo && guest);
+    atualizarBarra();
     $('p-prev').classList.toggle('hidden', st.kind !== 'live' || guest);
     $('p-next').classList.toggle('hidden', st.kind !== 'live' || guest);
     $('p-ver').classList.toggle('hidden', st.kind !== 'vod');

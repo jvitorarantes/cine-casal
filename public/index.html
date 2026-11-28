@@ -32,10 +32,19 @@
       <button id="p-chat" class="pbtn hidden">💌</button>
       <button id="p-fs" class="pbtn" title="Tela cheia">⛶</button>
     </div>
-    <div id="p-guest" class="hidden"><button id="p-mute" class="pbtn">🔊</button><span>🍿 Quem criou a sala controla o filme</span></div>
+    <div id="p-guest" class="hidden">🍿 Quem criou a sala controla o filme</div>
+    <div id="p-bar">
+      <button id="p-play" class="pbtn" title="Play/pausa">⏸</button>
+      <span id="p-time">0:00 / 0:00</span>
+      <input id="p-seek" type="range" min="0" max="1000" value="0" step="1">
+      <button id="p-mute" class="pbtn" title="Som">🔊</button>
+    </div>
     <div id="p-unlock" class="hidden"><button id="p-unlock-btn" class="btn primary big">🍿 Toque para assistir junto</button></div>
     <div id="p-warn" class="hidden"></div>
   </div>
+
+  <!-- Tela de espera dos convidados: a sala existe, mas quem criou ainda não escolheu nada -->
+  <div id="espera" class="hidden"></div>
 
   <div id="modal" class="hidden"><div id="modal-box"></div></div>
   <div id="toast"></div>

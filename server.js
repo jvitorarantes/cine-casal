@@ -110,6 +110,21 @@ io.on('connection', (socket) => {
     let isHost = false;
     let hostToken;
     const isTv = !!(payload && payload.app === 'tv'); // app Android "The Original TV Juntos"
+    const temToken = !!(payload && payload.hostToken && room && payload.hostToken === room.hostToken);
+
+    // Sala do app/site "Juntos" que ficou vazia (resto de uma sessão anterior, guardado só para o criador voltar
+    // depois de uma queda): quem não é o criador a encontra como inexistente. Assim criar de novo com o mesmo
+    // código começa do zero, sem herdar o filme, a posição ou o "código em uso" da sessão passada.
+    if (room && isTv && room.members.size === 0 && !temToken) {
+      rooms.delete(code);
+      room = undefined;
+    }
+    // O criador apertou "Criar sala" de novo num código seu e vazio: também recomeça limpo.
+    const recomecar = !!(room && isTv && payload.create && temToken && room.members.size === 0);
+    if (recomecar) {
+      room.content = null;
+      room.state = { playing: false, time: 0, updatedAt: Date.now() };
+    }
 
     if (!room && isTv) {
       if (!payload.create) return reply({ error: 'Essa sala não existe. Peça para quem criou abrir a sala primeiro.' });
