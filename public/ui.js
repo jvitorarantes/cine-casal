@@ -302,6 +302,7 @@
         await TVRoom.connect(n, c, criar);
         if (aba === 'juntos') render('juntos');
         if (!TVRoom.host && TVRoom.content) TVPlayer.openContent(TVRoom.content, TVRoom.expectedTime());
+        atualizarEspera();
       } catch (e) { erro.textContent = e.message; btn.disabled = false; }
     };
     const criar = h('button', { class: 'btn primary', text: 'Criar sala', onclick() { ir(true, this); } });
@@ -326,7 +327,7 @@
       } }),
       h('button', { class: 'btn', text: '💌 Cartinha', onclick: cartinha }),
       h('button', { class: 'btn', text: '❤ Coração', onclick: () => TVRoom.heart() }),
-      h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); render('juntos'); } }));
+      h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); render('juntos'); atualizarEspera(); } }));
     return h('div', { class: 'juntos' },
       h('h2', { text: 'Sala ' + TVRoom.code }),
       h('p', { class: 'msg left', text: TVRoom.host ? '🎬 Você controla o filme. Escolha qualquer filme, série ou canal nas outras abas: os outros abrem junto.' : '🍿 Quem criou a sala controla o filme. Quando escolher algo, abre aqui sozinho.' }),
@@ -346,19 +347,46 @@
     m.classList.remove('hidden', 'wide'); t.focus();
   }
 
+  // ------------------------------------------------------- tela de espera (convidados)
+  // Aparece quando você entrou numa sala e quem criou ainda não escolheu o que passar; some quando o filme começa.
+  function atualizarEspera() {
+    const e = $('espera');
+    const deve = TVRoom.active && !TVRoom.host && !TVRoom.content && !TVPlayer.isOpen();
+    e.classList.toggle('hidden', !deve);
+    document.body.classList.toggle('no-scroll', deve || TVPlayer.isOpen());
+    if (!deve) { e.innerHTML = ''; return; }
+    const criador = (TVRoom.members || []).find((m) => m.isHost);
+    const outros = (TVRoom.members || []).filter((m) => !m.isHost).map((m) => '💗 ' + m.name).join('   ');
+    e.innerHTML = '';
+    e.append(h('div', { class: 'box' },
+      h('div', { class: 'pipoca', text: '🍿' }),
+      h('h2', { text: 'Aguardando…' }),
+      h('span', { class: 'cod', text: 'Sala ' + TVRoom.code }),
+      h('p', { class: 'sub', text: criador
+        ? criador.name + ' ainda não escolheu o que assistir. Assim que escolher, o filme abre aqui sozinho.'
+        : 'Quem criou a sala não está aqui no momento. Quando voltar e escolher algo, abre aqui sozinho.' }),
+      TVRoom.connected ? null : h('p', { class: 'err', text: 'Conexão perdida… tentando voltar.' }),
+      h('p', { class: 'quem', text: (criador ? '🎬 ' + criador.name + '   ' : '') + outros }),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn', text: '❤ Coração', onclick: () => TVRoom.heart() }),
+        h('button', { class: 'btn', text: '💌 Cartinha', onclick: cartinha }),
+        h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); atualizarEspera(); render('juntos'); } }))));
+  }
+
   // ------------------------------------------------------------- eventos da sala
   TVRoom.on = {
     content(c) {
       if (TVRoom.host || TVRoom.keyOf(c) === TVRoom.lastKey) return;
       TVPlayer.openContent(c, TVRoom.expectedTime());
       if (aba === 'juntos') render('juntos');
+      atualizarEspera();
     },
     sync(action, playing, time) { TVPlayer.onSync(action, playing, time); },
-    members() { if (aba === 'juntos' && !TVPlayer.isOpen()) render('juntos'); },
+    members() { if (aba === 'juntos' && !TVPlayer.isOpen()) render('juntos'); atualizarEspera(); },
     chat(n, t) { toast('💌 ' + n + ': ' + t); },
     heart(n) { floatHeart(n); },
     system(t) { toast(t); },
-    connection(ok) { if (!ok) toast('Conexão perdida… tentando voltar 💫'); },
+    connection(ok) { if (!ok) toast('Conexão perdida… tentando voltar 💫'); atualizarEspera(); },
   };
 
   TVPlayer.hooks = {
@@ -367,7 +395,7 @@
     versao: () => S.get('tvweb_versao', 'dub'),
     setVersao: (v) => S.set('tvweb_versao', v),
     cartinha,
-    onClose() { if (aba === 'vod' || aba === 'hist' || aba === 'juntos') render(aba); },
+    onClose() { if (aba === 'vod' || aba === 'hist' || aba === 'juntos') render(aba); atualizarEspera(); },
   };
 
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) fecharModal(); });
