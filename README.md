@@ -1,45 +1,59 @@
-# Cine Casal 💕
+# The Original TV — versão web 📺
 
-Um cineminha para casais: cole o link de um vídeo do **YouTube**, **Google Drive** ou **Dropbox**, escolha um código de sala e assistam juntinhos, em sincronia, mesmo de longe.
+Site para assistir **canais ao vivo**, **filmes e séries** pelo navegador (PC, Android e iPhone) e **assistir junto, em sincronia**, com outras pessoas. É a versão web do aplicativo The Original TV; o mesmo servidor também atende os aplicativos **Original Juntos** (Android) e outros que usem as salas.
 
-## Como funciona
+## O que tem
 
-1. Digite **seu nome**, um **código de sala** e o **link do vídeo**.
-2. Se a sala não existir, ela é criada e **você controla o filme** (play, pause e avançar/voltar).
-3. Mande o código (ou o link da sala, pelo botão *Sala ⧉*) para o seu amor. Ele(a) entra só com nome e código.
-4. O vídeo de quem entrou acompanha automaticamente o de quem criou a sala.
-
-Extras: chat ("Cartinhas 💌"), corações que flutuam sobre o vídeo, troca de vídeo pelo criador e retomada do controle se o criador recarregar a página.
+- **Ao vivo:** canais por categoria.
+- **Filmes e séries:** fileiras por tema (Em alta, Lançamentos, Mais bem avaliados, Clássicos, Anos 90 e 2000, e uma por gênero), filtros de **Ano**, **Gênero** e **Idioma**, ficha com temporadas e episódios.
+- **Buscar**, **Favoritos** e **Histórico** (com o episódio e o minuto onde parou; "Continuar assistindo").
+- **Juntos:** crie uma sala (nome + código), passe o código ou o link (`/?sala=CÓDIGO`) e assistam em sincronia. **Não há limite de pessoas.**
+  - Quem cria a sala escolhe o conteúdo e controla (play, pausa e avançar); os outros acompanham.
+  - A cada 4 s a posição é corrigida se alguém ficar mais de 1,5 s fora de ponto.
+  - Extras: ❤ (coração) e 💌 (cartinha).
+  - Funciona entre este site, o app Android e a Roku, na mesma sala.
+- Não há campo para colar links: tudo é escolhido pelo catálogo.
 
 ## Rodando
 
 ```bash
 npm install
-npm start
-# abra http://localhost:3000
+npm start          # http://localhost:3000
+npm test           # testes do servidor (salas)
 ```
 
-A porta pode ser alterada com a variável `PORT`. Para usar a dois em lugares diferentes, publique em um serviço com suporte a WebSocket (Render, Railway, Fly.io etc.) com o comando `npm start`.
+A porta pode ser alterada com `PORT`. Para usar de longe, publique em um serviço com WebSocket (Render, Railway, Fly.io...) com `npm start`. Serviços gratuitos "dormem" quando ficam parados; a primeira conexão pode levar até 1 minuto.
 
-## Sobre os links de vídeo
+## Limites do navegador (importante)
 
-- **YouTube (mais prático):** suba o vídeo como *Não listado* (não *Privado*). O YouTube aceita qualquer formato — inclusive .mov do iPhone em HEVC — e converte sozinho. Vídeos com direitos autorais ou com a incorporação desativada não tocam fora do YouTube.
-- **Google Drive:** compartilhe como *Qualquer pessoa com o link*. Arquivos muito grandes podem ser bloqueados pelo Drive por limite de download.
-- **Dropbox:** use o link de compartilhamento normal; ele é convertido automaticamente para `raw=1`.
-- Prefira **.mp4 (H.264/AAC)**, que toca em todos os navegadores. Outros links diretos para arquivos de vídeo também funcionam.
+- **Vídeo `http://` não toca.** O navegador bloqueia vídeo `http` em página `https` (conteúdo misto). O site avisa e indica o app Android/Roku. Em medições: todos os canais têm fonte `https`; cerca de 80% dos filmes/séries têm alguma fonte `https`.
+- **Alguns canais HLS podem não tocar no PC** se o servidor do vídeo não liberar o navegador (CORS). No iPhone/Safari o HLS é nativo e costuma tocar. Quando uma fonte falha, o site tenta a próxima; o botão **Fonte** escolhe à mão.
+- iPhone e navegadores em geral exigem um toque para iniciar o som; o site mostra "Toque para assistir junto".
+- Não há troca de faixa de áudio/legenda no site (use **Versão: Dublado/Legendado**).
 
-O vídeo é carregado diretamente do YouTube/Drive/Dropbox pelo navegador de cada pessoa; o servidor só troca as mensagens de sincronização.
+## Como funciona
 
-## App de TV (Android) — "Original Juntos"
+```
+public/
+  index.html   página única
+  data.js      lê as listas (canais, filmes/séries) e descobre os links de vídeo
+  room.js      sala "juntos" (Socket.IO), mesmo protocolo do app Android
+  player.js    player (HLS/MP4) e sincronia
+  ui.js        telas
+  style.css
+server.js      servidor das salas (Express + Socket.IO)
+```
 
-O servidor também atende o aplicativo **Original Juntos** (Android TV, Fire Stick, tablet e celular), que toca filmes, séries e canais do The Original TV em sincronia, usando as mesmas salas por código.
+Listas lidas diretamente pelo navegador:
 
-Diferenças em relação ao site:
+- Canais: `https://canais-saimo.pages.dev/catalogo.txt`
+- Filmes e séries: `https://filmes-saimo.pages.dev/` (`roku/indice.txt`, `roku/filtros-<cat>.txt`, `filmes-<L>.txt`, `series-<L>.txt`...)
 
-- A sala do app compartilha **conteúdo** (filme/episódio ou canal), não um link de vídeo. Cada aparelho resolve o seu próprio link de vídeo; o servidor só troca mensagens.
-- Quem cria a sala escolhe o conteúdo e controla (como no site); o convidado acompanha.
-- Salas do app e do site ficam separadas: o site recusa entrar em sala do app. O app entra em salas criadas no site se o vídeo for um link direto (Dropbox/Drive/mp4); vídeos do YouTube só tocam no navegador.
+Se os endereços mudarem, edite `CANAIS`/`FILMES` em `public/data.js`.
 
-Eventos novos (além de `join`, `control`, `chat`, `heart`): `set-content` (só quem criou) e `content` (para os demais). `join` aceita `{ app: 'tv', create: true|false }`.
+### Protocolo das salas (servidor)
 
-Testes: `npm install && npm test`.
+`join { app:'tv', name, code, create, hostToken }` · `set-content` (só quem criou) → `content` · `control { action: play|pause|seek|tick, time }` → `sync` · `chat` · `heart` · `members` · `system`.
+Conteúdo: `{k:'vod', title, season, episode, ...}`, `{k:'live', name}` ou `{k:'url', url}`.
+O vídeo **não passa pelo servidor**: cada aparelho resolve e toca o seu próprio link.
+O servidor ainda aceita o formato antigo de sala por link (`videoUrl`), por compatibilidade.
