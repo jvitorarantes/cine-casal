@@ -1,0 +1,327 @@
+// The Original TV (web) — player.
+// Toca canais e filmes/séries (HLS e MP4) e, dentro de uma sala, mantém todos em sincronia:
+// quem criou a sala envia play/pausa/avançar/batimento; os convidados acompanham.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const P = { hooks: { history() {}, toast() {}, versao: () => 'dub', setVersao() {}, onClose() {} } };
+  let video, hls = null, st = null, gen = 0, pendingPlay = false;
+  let tickTimer = null, hideTimer = null, saveTimer = null, iniciado = false;
+
+  const room = () => TVRoom.active;
+  const follow = () => TVRoom.active && !TVRoom.host;
+  const host = () => TVRoom.active && TVRoom.host;
+  const fmt = (n) => { n = Math.max(0, Math.floor(n)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); };
+  const hostName = (u) => { try { return new URL(u).hostname; } catch (e) { return u; } };
+
+  function setStatus(msg) { const s = $('p-status'); s.textContent = msg || ''; s.classList.toggle('hidden', !msg); }
+  function showWarn(html) { const w = $('p-warn'); w.innerHTML = html; w.classList.remove('hidden'); setStatus(''); showBars(true); }
+  function hideWarn() { $('p-warn').classList.add('hidden'); }
+
+  function showBars(keep) {
+    $('p-top').classList.remove('off');
+    clearTimeout(hideTimer);
+    if (!keep) hideTimer = setTimeout(() => { if (!$('p-warn').classList.contains('hidden')) return; $('p-top').classList.add('off'); }, 3500);
+  }
+
+  function destruirHls() { if (hls) { try { hls.destroy(); } catch (e) { /* já destruído */ } hls = null; } }
+
+  function bind() {
+    if (iniciado) return;
+    iniciado = true;
+    video = $('vid');
+    video.addEventListener('playing', () => {
+      setStatus('');
+      if (pendingPlay && host() && st && st.kind !== 'live') { pendingPlay = false; TVRoom.control('play', video.currentTime); }
+    });
+    video.addEventListener('canplay', () => { if (follow()) applyExpected(true); });
+    video.addEventListener('waiting', () => setStatus('Carregando…'));
+    video.addEventListener('error', () => onFail());
+    video.addEventListener('play', () => {
+      if (host() && st && st.kind !== 'live' && !pendingPlay) TVRoom.control('play', video.currentTime);
+    });
+    video.addEventListener('pause', () => {
+      if (!st || video.ended) return;
+      if (host() && st.kind !== 'live' && !pendingPlay) TVRoom.control('pause', video.currentTime);
+      else if (follow() && st.kind !== 'live' && TVRoom.exp.playing) setTimeout(() => applyExpected(false), 300);
+    });
+    video.addEventListener('seeked', () => {
+      if (host() && st && st.kind !== 'live' && !pendingPlay) TVRoom.control('seek', video.currentTime);
+    });
+    video.addEventListener('ended', () => { if (!follow()) proximo(); });
+    $('p-back').onclick = () => P.close();
+    $('p-src').onclick = menuFonte;
+    $('p-ver').onclick = trocarVersao;
+    $('p-prev').onclick = () => zap(-1);
+    $('p-next').onclick = () => zap(1);
+    $('p-heart').onclick = () => TVRoom.heart();
+    $('p-chat').onclick = () => P.hooks.cartinha && P.hooks.cartinha();
+    $('p-fs').onclick = tela;
+    $('p-mute').onclick = () => { video.muted = !video.muted; $('p-mute').textContent = video.muted ? '🔇' : '🔊'; };
+    $('p-unlock-btn').onclick = () => { $('p-unlock').classList.add('hidden'); video.muted = false; if (follow()) applyExpected(true); else video.play().catch(() => {}); };
+    ['mousemove', 'touchstart', 'click'].forEach((e) => $('player').addEventListener(e, () => showBars(false), { passive: true }));
+    document.addEventListener('keydown', (e) => {
+      if (!P.isOpen() || e.target.matches('input,textarea,select')) return;
+      if (e.key === 'Escape') { P.close(); return; }
+      if (follow()) return;
+      if (st && st.kind === 'live') {
+        if (e.key === 'ArrowUp') zap(-1); else if (e.key === 'ArrowDown') zap(1);
+      } else if (e.key === ' ') { e.preventDefault(); video.paused ? video.play() : video.pause(); }
+      else if (e.key === 'ArrowRight') video.currentTime += 10;
+      else if (e.key === 'ArrowLeft') video.currentTime -= 10;
+    });
+  }
+
+  function tela() {
+    const box = $('player');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (box.requestFullscreen) box.requestFullscreen();
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); // iPhone
+  }
+
+  // ------------------------------------------------------------- abrir
+  P.isOpen = () => !!st && !$('player').classList.contains('hidden');
+
+  P.open = (spec) => {
+    bind();
+    cleanup(false);
+    st = Object.assign({ srcs: [], srcIdx: 0, season: 1, episode: 1, startSec: 0 }, spec);
+    st.versao = P.hooks.versao();
+    $('player').classList.remove('hidden');
+    document.body.classList.add('no-scroll');
+    hideWarn();
+    $('p-unlock').classList.add('hidden');
+    const guest = follow();
+    video.controls = !guest;                         // convidado não tem controles: quem criou a sala controla
+    $('p-guest').classList.toggle('hidden', !guest);
+    $('p-prev').classList.toggle('hidden', st.kind !== 'live' || guest);
+    $('p-next').classList.toggle('hidden', st.kind !== 'live' || guest);
+    $('p-ver').classList.toggle('hidden', st.kind !== 'vod');
+    $('p-heart').classList.toggle('hidden', !room());
+    $('p-chat').classList.toggle('hidden', !room());
+    atualizarVersaoBtn();
+    showBars(false);
+    clearInterval(tickTimer);
+    tickTimer = setInterval(() => {
+      if (host() && st && st.kind !== 'live' && !video.paused && video.readyState >= 3) TVRoom.control('tick', video.currentTime);
+    }, 4000);
+    clearInterval(saveTimer);
+    saveTimer = setInterval(salvarPosicao, 15000);
+    if (st.kind === 'live') carregarCanal();
+    else if (st.kind === 'vod') carregarVod();
+    else carregarUrl();
+  };
+
+  function cleanup(fechar) {
+    gen++;
+    destruirHls();
+    if (video) { video.pause(); video.removeAttribute('src'); video.load(); }
+    clearInterval(tickTimer); clearInterval(saveTimer); clearTimeout(hideTimer);
+    pendingPlay = false;
+    if (fechar) { $('player').classList.add('hidden'); document.body.classList.remove('no-scroll'); }
+  }
+
+  P.close = () => {
+    if (!st) return;
+    salvarPosicao();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    cleanup(true);
+    st = null;
+    P.hooks.onClose();
+  };
+
+  // Conteúdo recebido da sala (convidado) ou escolhido aqui.
+  P.openContent = async (c, startSec) => {
+    TVRoom.lastKey = TVRoom.keyOf(c);
+    const k = c.k;
+    if (k === 'vod') {
+      P.open({ kind: 'vod', vod: { title: c.title, poster: c.poster, letter: c.letter, series: !!c.series, year: c.year, category: c.category },
+        season: Math.max(1, c.season || 1), episode: Math.max(1, c.episode || 1), startSec: startSec || 0 });
+    } else if (k === 'live') {
+      const all = await TVData.loadChannels();
+      const i = all.findIndex((x) => x.name === c.name);
+      if (i < 0) { P.hooks.toast('Canal da sala não encontrado: ' + c.name); return; }
+      P.open({ kind: 'live', channels: all, index: i });
+    } else if (k === 'url') {
+      P.open({ kind: 'url', url: c.url, startSec: startSec || 0 });
+    }
+  };
+
+  function anunciar(c) {
+    if (!room()) return;
+    const key = TVRoom.keyOf(c);
+    if (host() && key !== TVRoom.lastKey) TVRoom.pushContent(c); else TVRoom.lastKey = key;
+  }
+
+  // ------------------------------------------------------- carregar conteúdo
+  function titulo() {
+    if (st.kind === 'live') return st.channels[st.index].name;
+    if (st.kind === 'url') return 'Vídeo da sala';
+    return st.vod.title + (st.vod.series ? '  ·  T' + st.season + ' E' + st.episode : '');
+  }
+
+  function carregarCanal() {
+    const ch = st.channels[st.index];
+    $('p-title').textContent = (st.index + 1) + '  ' + ch.name;
+    anunciar(TVRoom.contentLive(ch.name));
+    P.hooks.history({ kind: 'channel', title: ch.name, poster: ch.logo || '' });
+    const https = ch.sources.filter((s) => TVData.isHttps(s.url));
+    if (!https.length) { avisoHttp(ch.sources.length); return; }
+    st.srcs = https.map((s) => s.url); st.srcIdx = 0;
+    tocar(st.srcs[0], 0);
+  }
+
+  async function carregarVod() {
+    const my = ++gen;
+    $('p-title').textContent = titulo();
+    setStatus('Procurando fontes…');
+    if (!st.url) {
+      anunciar(TVRoom.contentVod(st.vod, st.season, st.episode));
+      P.hooks.history(entradaHistorico(st.startSec));
+    }
+    let res;
+    try {
+      if (st.vod.series) {
+        if (st.bloco === undefined || st.blocoTitulo !== st.vod.title) { st.bloco = await TVData.blocoSerie(st.vod); st.blocoTitulo = st.vod.title; st.eps = TVData.episodios(st.bloco); }
+        res = await TVData.resolverEpisodio(st.vod, st.bloco, st.season, st.episode, st.versao);
+      } else res = await TVData.resolverFilme(st.vod, st.versao);
+    } catch (e) { res = { urls: [], hasPref: false }; }
+    if (my !== gen || !st) return;
+    if (!res.urls.length) { showWarn('<b>Nenhuma fonte encontrada</b> para este título.<br><button id="w-ok" class="btn">Voltar</button>'); $('w-ok').onclick = () => P.close(); return; }
+    const https = res.urls.filter(TVData.isHttps);
+    if (!https.length) { avisoHttp(res.urls.length); return; }
+    if (!res.hasPref) P.hooks.toast('Sem versão ' + (st.versao === 'dub' ? 'dublada' : 'legendada') + ' deste título: tocando a outra.');
+    st.srcs = https; st.srcIdx = 0; st.blockedHttp = res.urls.length - https.length;
+    tocar(https[0], st.startSec);
+  }
+
+  function carregarUrl() {
+    $('p-title').textContent = titulo();
+    if (!TVData.isHttps(st.url)) { avisoHttp(1); return; }
+    st.srcs = [st.url]; st.srcIdx = 0;
+    tocar(st.url, st.startSec);
+  }
+
+  function avisoHttp(n) {
+    showWarn('<b>Este conteúdo só tem ' + (n > 1 ? 'links' : 'link') + ' <code>http</code>.</b><br>O navegador bloqueia vídeo <code>http</code> em páginas <code>https</code> '
+      + '(“conteúdo misto”), então ele não toca aqui.<br>Assista pelo <b>app Android</b> ou <b>Roku</b>.'
+      + '<br><button id="w-ok" class="btn">Voltar</button>');
+    $('w-ok').onclick = () => P.close();
+  }
+
+  function entradaHistorico(pos) {
+    return { kind: 'vod', title: st.vod.title, poster: st.vod.poster || '', letter: st.vod.letter || '#', series: !!st.vod.series,
+      year: st.vod.year || '', category: st.vod.category || '', season: st.vod.series ? st.season : 0, episode: st.vod.series ? st.episode : 0, pos: pos || 0 };
+  }
+
+  function salvarPosicao() {
+    if (!st || st.kind !== 'vod' || !video || !isFinite(video.duration) || video.currentTime < 1) return;
+    const perto = video.duration - video.currentTime < 30;
+    P.hooks.history(entradaHistorico(perto ? 0 : video.currentTime));
+  }
+
+  // ---------------------------------------------------------------- tocar
+  function tocar(url, startSec) {
+    destruirHls();
+    hideWarn();
+    pendingPlay = host() && st.kind !== 'live';
+    setStatus('Carregando…');
+    video.removeAttribute('src');
+    video.muted = false;
+    if (startSec > 5) video.addEventListener('loadedmetadata', () => { video.currentTime = startSec; }, { once: true });
+    const m3u8 = /\.m3u8/i.test(url);
+    if (m3u8 && !video.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
+      hls = new Hls({ maxBufferLength: 30 });
+      hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) onFail(); });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+    } else {
+      video.src = url;                       // MP4, ou HLS nativo (Safari e iPhone)
+    }
+    if (!follow()) video.play().catch((e) => { if (e && e.name === 'NotAllowedError') $('p-unlock').classList.remove('hidden'); });
+  }
+
+  function onFail() {
+    if (!st || !st.srcs.length) return;
+    if (st.srcIdx + 1 < st.srcs.length) { st.srcIdx++; tocar(st.srcs[st.srcIdx], video.currentTime > 5 ? video.currentTime : st.startSec); return; }
+    showWarn('<b>Não foi possível tocar esta fonte no navegador.</b><br>O servidor do vídeo pode não permitir reprodução em página web, ou o link caiu.'
+      + (st.srcs.length > 1 ? '<br>Use <b>Fonte</b> para tentar outra.' : '') + '<br>O app Android e a Roku não têm essa restrição.'
+      + '<br><button id="w-ok" class="btn">Voltar</button>');
+    $('w-ok').onclick = () => P.close();
+  }
+
+  // ------------------------------------------------------------- menus
+  function menu(titulo, itens, marcado, onPick) {
+    const m = $('modal'), box = $('modal-box');
+    box.innerHTML = '';
+    const h = document.createElement('h3'); h.textContent = titulo; box.appendChild(h);
+    itens.forEach((t, i) => {
+      const b = document.createElement('button'); b.className = 'btn' + (i === marcado ? ' on' : ''); b.textContent = t;
+      b.onclick = () => { m.classList.add('hidden'); onPick(i); };
+      box.appendChild(b);
+    });
+    const f = document.createElement('button'); f.className = 'btn ghost'; f.textContent = 'Fechar'; f.onclick = () => m.classList.add('hidden');
+    box.appendChild(f);
+    m.classList.remove('hidden');
+  }
+
+  function menuFonte() {
+    if (!st || !st.srcs.length) { P.hooks.toast('Sem outras fontes agora.'); return; }
+    const nomes = st.srcs.map((u, i) => 'Fonte ' + (i + 1) + '  ·  ' + hostName(u));
+    if (st.blockedHttp) nomes.push('(' + st.blockedHttp + ' fonte(s) http não tocam no navegador)');
+    menu('Escolher fonte', nomes, st.srcIdx, (i) => { if (i < st.srcs.length) { st.srcIdx = i; tocar(st.srcs[i], video.currentTime > 5 ? video.currentTime : 0); } });
+  }
+
+  function atualizarVersaoBtn() { $('p-ver').textContent = st && st.versao === 'leg' ? 'Versão: Legendado' : 'Versão: Dublado'; }
+
+  async function trocarVersao() {
+    if (!st || st.kind !== 'vod') return;
+    const nova = st.versao === 'dub' ? 'leg' : 'dub';
+    const pos = video.currentTime;
+    setStatus('Trocando para ' + (nova === 'dub' ? 'dublado' : 'legendado') + '…');
+    const res = st.vod.series ? await TVData.resolverEpisodio(st.vod, st.bloco, st.season, st.episode, nova) : await TVData.resolverFilme(st.vod, nova);
+    setStatus('');
+    const https = res.urls.filter(TVData.isHttps);
+    if (!res.hasPref || !https.length) { P.hooks.toast('Este título não tem versão ' + (nova === 'dub' ? 'dublada' : 'legendada') + ' que toque no navegador.'); return; }
+    st.versao = nova; P.hooks.setVersao(nova); atualizarVersaoBtn();
+    st.srcs = https; st.srcIdx = 0; st.blockedHttp = res.urls.length - https.length;
+    tocar(https[0], pos);
+  }
+
+  // ------------------------------------------------------- canais e episódios
+  function zap(d) {
+    if (!st || st.kind !== 'live' || follow()) return;
+    st.index = (st.index + d + st.channels.length) % st.channels.length;
+    carregarCanal();
+  }
+
+  function proximo() {
+    if (!st || st.kind !== 'vod' || !st.vod.series) { if (st && st.kind !== 'live') P.close(); return; }
+    let s = st.season, e = st.episode + 1;
+    const eps = st.eps;
+    if (eps) {
+      const cur = eps.get(s);
+      if (!cur || !cur.includes(e)) {
+        const prox = [...eps.keys()].find((k) => k > s);
+        if (prox === undefined) { P.close(); return; }
+        s = prox; e = eps.get(prox)[0];
+      }
+    }
+    st.season = s; st.episode = e; st.startSec = 0;
+    P.hooks.toast('Próximo: T' + s + ' E' + e);
+    carregarVod();
+  }
+
+  // ------------------------------------------------------- sincronia (convidado)
+  function applyExpected(force) {
+    if (!follow() || !st || st.kind === 'live' || !video || video.readyState < 2) return;
+    const alvo = TVRoom.expectedTime();
+    if (force || Math.abs(video.currentTime - alvo) > 1.5) video.currentTime = alvo;
+    if (TVRoom.exp.playing && video.paused) {
+      video.play().then(() => $('p-unlock').classList.add('hidden')).catch((e) => { if (e && e.name === 'NotAllowedError') $('p-unlock').classList.remove('hidden'); });
+    } else if (!TVRoom.exp.playing && !video.paused) video.pause();
+  }
+
+  P.onSync = (action) => { if (follow()) applyExpected(action !== 'tick'); };
+  P.state = () => st;
+  window.TVPlayer = P;
+})();

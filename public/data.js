@@ -1,0 +1,378 @@
+// The Original TV (web) — camada de dados.
+// Lê as duas listas (canais e filmes/séries) e descobre os links de vídeo.
+// É a versão em JavaScript do Repo.java do app Android; o formato dos arquivos está em docs/02-FORMATO-DAS-LISTAS.md.
+(function () {
+  const CANAIS = 'https://canais-saimo.pages.dev/';
+  const FILMES = 'https://filmes-saimo.pages.dev/';
+  const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
+  const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
+
+  async function get(url, tentativas = 3) {
+    for (let i = 0; i < tentativas; i++) {
+      try {
+        const r = await fetch(url);
+        if (r.ok) {
+          let t = await r.text();
+          if (t.charCodeAt(0) === 0xfeff) t = t.slice(1);
+          if (t.trim()) return t;
+        }
+      } catch (e) { /* tenta de novo */ }
+    }
+    return '';
+  }
+
+  const isHttps = (u) => /^https:\/\//i.test(u);
+
+  // ---------------------------------------------------------------- Canais
+  const RESTRITO = /(^|[^a-z0-9])(adult|adulto|adultos|xxx|porn|porno|sexo|sex|erotic|erotico|erótico|hentai)([^a-z0-9]|$)|\+18|18\+/;
+  const MORTOS = ['146.0.32.89', 'governosptx.org', 'desativado.invalid', 'playercdnx.workers.dev', '45.162.64.114',
+    '123flmsfree.com', 'cloutteam.com', 'praia13.com', 'megaembed.com', 'clickhost.xyz'];
+  let canais = null;
+
+  function fecharCanal(c, out) {
+    const t = (c.name + ' ' + c.category).toLowerCase().replace(/adult\s*swim/g, ' ');
+    if (RESTRITO.test(t)) return;
+    const a = [], b = [], o = [];
+    for (const s of c.sources) {
+      if (!s.url || MORTOS.some((m) => s.url.toLowerCase().includes(m))) continue;
+      const u = s.url.toLowerCase();
+      if (u.startsWith('https://')) (u.includes('.txt') ? b : a).push(s); else o.push(s);
+    }
+    c.sources = [...a, ...b, ...o];
+    if (c.sources.length) out.push(c);
+  }
+
+  async function loadChannels() {
+    if (canais && canais.length) return canais;
+    const text = await get(CANAIS + 'catalogo.txt');
+    const out = [];
+    let cur = null, src = null;
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      const i = line.indexOf(':');
+      if (!line || line.startsWith('#') || i < 1) continue;
+      const key = line.slice(0, i).trim().toLowerCase();
+      const val = line.slice(i + 1).trim();
+      if (key === 'canal') {
+        if (cur) fecharCanal(cur, out);
+        cur = { name: val, category: 'Variedades', logo: '', sources: [] };
+        src = null;
+      } else if (cur) {
+        if (key === 'categoria') cur.category = val;
+        else if (key === 'logo') cur.logo = val;
+        else if (key === 'fonte') { src = { url: val }; cur.sources.push(src); }
+        else if (src && key === 'referer') src.referer = val;
+        else if (src && key === 'agente') src.ua = val;
+      }
+    }
+    if (cur) fecharCanal(cur, out);
+    canais = out;
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Acervo
+  let indice = null;
+  let capa = 'https://image.tmdb.org/t/p/w185';
+  const CAPA_GRANDE = 'https://image.tmdb.org/t/p/w780';
+  const img = (p, base) => (!p ? '' : p.startsWith('/') ? base + p : p);
+
+  async function loadIndex() {
+    if (indice) return indice;
+    let t = await get(FILMES + 'roku/indice.txt');
+    if (!t) t = await get(FILMES + 'indice.txt');
+    const m = {};
+    for (const raw of t.split('\n')) {
+      const l = raw.trim();
+      if (l.startsWith('capa:')) { capa = l.slice(5).trim(); continue; }
+      if (!l || l.startsWith('#')) continue;
+      const p = l.split('\t');
+      if (p.length < 3) continue;
+      (m[p[0]] = m[p[0]] || []).push({ letra: p[1] });
+    }
+    indice = m;
+    return m;
+  }
+
+  const filtros = {};   // cat -> { generos, itens }
+  async function loadFiltros(cat) {
+    if (filtros[cat]) return filtros[cat];
+    await loadIndex();
+    const t = await get(FILMES + 'roku/filtros-' + cat + '.txt');
+    const generos = [], itens = [];
+    for (const raw of t.split('\n')) {
+      if (raw.startsWith('generos:')) {
+        for (const g of raw.slice(8).trim().split(',')) if (g.trim()) generos.push(g.trim());
+        continue;
+      }
+      const p = raw.split('\t');
+      if (p.length < 3 || !p[0]) continue;
+      itens.push({
+        title: p[0], year: p[1] || '', yearInt: parseInt(p[1], 10) || 0, poster: img(p[2], capa), backdrop: img(p[2], CAPA_GRANDE),
+        genres: (p[3] || '').replace(/ /g, ''), rating: parseFloat(p[5]) || 0, pop: parseInt(p[6], 10) || 0,
+        letter: '', category: cat, series: cat !== 'filmes',
+      });
+    }
+    if (itens.length) filtros[cat] = { generos, itens };
+    return { generos, itens };
+  }
+
+  const porPop = (a, b) => (b.pop - a.pop) || (b.rating - a.rating);
+  const porNota = (a, b) => (b.rating - a.rating) || (b.pop - a.pop);
+  const topo = (l, c, n) => [...l].sort(c).slice(0, n);
+  const fileirasCache = {};
+
+  async function rows(cat) {
+    if (fileirasCache[cat]) return fileirasCache[cat];
+    const { generos, itens } = await loadFiltros(cat);
+    const out = [];
+    const add = (title, l, nota) => { if (l.length >= 6) out.push({ title, items: l, showRating: !!nota }); };
+    const cur = new Date().getFullYear();
+    add('Em alta', topo(itens, porPop, 40));
+    add('Lançamentos', topo(itens.filter((v) => v.yearInt >= cur - 1), porPop, 40));
+    add('Mais bem avaliados', topo(itens.filter((v) => v.rating >= 7.5 && v.pop >= 3), porNota, 40), true);
+    add('Clássicos', topo(itens.filter((v) => v.yearInt > 0 && v.yearInt <= 1989 && v.rating >= 7), porNota, 40), true);
+    add('Anos 90', topo(itens.filter((v) => v.yearInt >= 1990 && v.yearInt <= 1999 && v.rating >= 6.5), porPop, 40));
+    add('Anos 2000', topo(itens.filter((v) => v.yearInt >= 2000 && v.yearInt <= 2009 && v.rating >= 6.5), porPop, 40));
+    const porGenero = generos.map((g, i) => ({ g, l: itens.filter((v) => (',' + v.genres + ',').includes(',' + i + ',')) }));
+    porGenero.filter((x) => x.l.length >= 20).sort((a, b) => b.l.length - a.l.length)
+      .forEach((x) => add(x.g, topo(x.l, porPop, 40)));
+    fileirasCache[cat] = out;
+    return out;
+  }
+
+  // Idioma dos filmes: título -> 1 dublado, 2 legendado, 3 os dois (baixa ~5 MB, uma vez).
+  let idiomaMapa = null;
+  async function idiomaFilmes() {
+    if (idiomaMapa) return idiomaMapa;
+    const idx = await loadIndex();
+    const m = new Map();
+    const letras = (idx.filmes || []).map((x) => x.letra);
+    await Promise.all(letras.map(async (L) => {
+      const t = await get(FILMES + 'filmes-' + (L === '#' ? '%23' : L) + '.txt');
+      for (const raw of t.split('\n')) {
+        const p = raw.split('\t');
+        if (p.length < 2) continue;
+        let mask = 0;
+        for (let i = 1; i < p.length; i++) { if (p[i].startsWith('dub=')) mask |= 1; else if (p[i].startsWith('leg=')) mask |= 2; }
+        if (mask) m.set(p[0].trim().toLowerCase(), mask);
+      }
+    }));
+    if (m.size) idiomaMapa = m;
+    return m;
+  }
+  function idiomaDe(mapa, title) {
+    const t = title.trim().toLowerCase();
+    let r = mapa.get(t);
+    if (r === undefined && t.includes(' (')) r = mapa.get(t.slice(0, t.indexOf(' (')).trim());
+    return r || 0;
+  }
+
+  async function filtrar(cat, genero, de, ate, idioma) {
+    const { itens } = await loadFiltros(cat);
+    const mapa = idioma ? await idiomaFilmes() : null;
+    const alvo = ',' + genero + ',';
+    return itens
+      .filter((v) => v.yearInt >= de && v.yearInt <= ate)
+      .filter((v) => genero < 0 || (',' + v.genres + ',').includes(alvo))
+      .filter((v) => !mapa || (idiomaDe(mapa, v.title) & idioma))
+      .sort((a, b) => (b.yearInt - a.yearInt) || a.title.localeCompare(b.title));
+  }
+
+  // ----------------------------------------------------------------- Busca
+  const VAZIAS = new Set(['a', 'o', 'as', 'os', 'de', 'da', 'do', 'das', 'dos', 'e', 'em', 'no', 'na', 'um', 'uma', 'the', 'of', 'and', 'to', 'in', 'on']);
+  const normalizar = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  let buscaLetra = '', buscaChaves = [], buscaLinhas = [];
+
+  async function buscar(q) {
+    const palavras = normalizar(q).split(' ').filter(Boolean);
+    if (!palavras.length) return [];
+    await loadIndex();
+    const principal = palavras.find((w) => !VAZIAS.has(w)) || palavras[0];
+    const ini = principal[0];
+    if (ini !== buscaLetra) {
+      const t = await get(FILMES + 'roku/busca-' + ini + '.txt');
+      const ch = [], li = [];
+      for (const raw of t.split('\n')) {
+        const i = raw.indexOf('\t');
+        if (i > 0) { ch.push(' ' + raw.slice(0, i)); li.push(raw.slice(i + 1)); }
+      }
+      if (!ch.length) return [];
+      buscaLetra = ini; buscaChaves = ch; buscaLinhas = li;
+    }
+    const out = [];
+    for (let i = 0; i < buscaChaves.length && out.length < 120; i++) {
+      if (!palavras.every((w) => buscaChaves[i].includes(' ' + w))) continue;
+      const p = buscaLinhas[i].split('\t');
+      if (p.length < 5) continue;
+      out.push({ title: p[0], category: p[1], letter: p[2], year: p[3], poster: img(p[4], capa), backdrop: img(p[4], CAPA_GRANDE), series: p[1] !== 'filmes' });
+    }
+    return out;
+  }
+
+  // ---------------------------------------------- Resolução dos links de vídeo
+  let bases = null;
+  async function carregarBases() {
+    if (bases) return bases;
+    const m = {};
+    for (const raw of (await get(FILMES + 'indice.txt')).split('\n')) {
+      const l = raw.trim();
+      if (l.startsWith('base:')) {
+        const rest = l.slice(5).trim();
+        const sp = rest.indexOf(' ');
+        if (sp > 0) m[rest.slice(0, sp).trim()] = rest.slice(sp + 1).trim();
+      }
+    }
+    bases = m;
+    return m;
+  }
+
+  function letraArquivo(v) {
+    let l = (v.letter || '').trim();
+    if (!l) { const t = (v.title || '').trim(); l = t ? t[0].toUpperCase() : '#'; }
+    if (l.length === 1 && l >= 'A' && l <= 'Z') return l;
+    return '%23';
+  }
+
+  function acharLinha(texto, title) {
+    const clean = title.trim().toLowerCase();
+    const base = clean.includes(' (') ? clean.slice(0, clean.indexOf(' (')).trim() : null;
+    let viaBase = null, viaParen = null, viaParen2 = null;
+    for (const line of texto.split('\n')) {
+      const tab = line.indexOf('\t');
+      const key = (tab >= 0 ? line.slice(0, tab) : line).trim().toLowerCase();
+      if (key === clean) return line.trim();
+      if (base && !viaBase && key === base) viaBase = line.trim();
+      if (base && !viaParen && key.startsWith(base + ' (')) viaParen = line.trim();
+      if (!viaParen2 && key.startsWith(clean + ' (')) viaParen2 = line.trim();
+    }
+    return viaBase || viaParen || viaParen2 || null;
+  }
+
+  function acharBloco(texto, title) {
+    if (!texto) return '';
+    const clean = title.trim().toLowerCase();
+    const base = clean.includes(' (') ? clean.slice(0, clean.indexOf(' (')).trim() : null;
+    const lines = texto.split('\n');
+    let exato = -1, viaBase = -1, prefixo = -1;
+    for (let i = 0; i < lines.length; i++) {
+      if (!lines[i].startsWith('@')) continue;
+      let k = lines[i].slice(1);
+      const tb = k.indexOf('\t');            // alguns cabeçalhos trazem o ano: "@Título<TAB>2025"
+      if (tb >= 0) k = k.slice(0, tb);
+      k = k.trim().toLowerCase();
+      if (k === clean) { exato = i; break; }
+      if (base && viaBase < 0 && k === base) viaBase = i;
+      if (base && prefixo < 0 && k.startsWith(base)) prefixo = i;
+    }
+    const start = exato >= 0 ? exato : viaBase >= 0 ? viaBase : prefixo;
+    if (start < 0) return '';
+    const out = [];
+    for (let i = start + 1; i < lines.length && !lines[i].startsWith('@'); i++) out.push(lines[i]);
+    return out.join('\n');
+  }
+
+  function desembrulhar(url) {
+    if (!url.includes('/api/proxy?')) return url;
+    const m = url.match(/url=([^&]+)/);
+    if (!m) return url;
+    try { const o = decodeURIComponent(m[1]); if (o.startsWith('http')) return o; } catch (e) { /* mantém */ }
+    return url;
+  }
+
+  async function montarLink(cand) {
+    if (!cand || cand.includes('desativado.invalid')) return '';
+    if (cand.includes('api/stream')) {
+      try {
+        const r = await fetch(cand + (cand.includes('?') ? '&json=1' : '?json=1'));
+        const j = await r.json();
+        if (j && j.url) return desembrulhar(j.url);
+      } catch (e) { /* o retransmissor pode não liberar o navegador */ }
+      return '';
+    }
+    if (/^https?:\/\//i.test(cand)) return desembrulhar(cand);
+    const c = cand.indexOf(':');
+    if (c > 1) {
+      const b = (await carregarBases())[cand.slice(0, c).trim()];
+      const path = cand.slice(c + 1).trim();
+      if (b && !b.includes('desativado.invalid')) return b + path + (path.includes('.') ? '' : '.mp4');
+    }
+    return '';
+  }
+
+  async function ordenar(pref, alt) {
+    const https = [], outras = [], relays = [];
+    for (const c0 of [...pref, ...alt]) {
+      const c = c0.trim();
+      if (!c || c.includes('desativado.invalid')) continue;
+      if (c.includes('api/stream')) relays.push(c);
+      else if (c.toLowerCase().startsWith('https://')) https.push(c);
+      else outras.push(c);
+    }
+    const res = [];
+    for (const c of https) { const r = await montarLink(c); if (r) res.push(r); }
+    if (!res.length && relays.length) { const r = await montarLink(relays[0]); if (r) res.push(r); }
+    for (const c of outras) { const r = await montarLink(c); if (r) res.push(r); }
+    return res;
+  }
+
+  async function deBloco(bloco, season, episode, prefTag) {
+    const pref = [], alt = [];
+    for (const raw of bloco.split('\n')) {
+      const f = raw.trim().split('\t');
+      if (f.length < 4) continue;
+      if (parseInt(f[0], 10) === season && parseInt(f[1], 10) === episode) {
+        (f[2].trim().toLowerCase() === prefTag ? pref : alt).push(...f[3].trim().split(','));
+      }
+    }
+    return { urls: await ordenar(pref, alt), hasPref: pref.length > 0 };
+  }
+
+  async function blocoSerie(v) {
+    const L = letraArquivo(v);
+    const idx = await get(FILMES + 'series-' + L + '.txt');
+    let pedaco = 0;
+    const linha = idx ? acharLinha(idx, v.title) : null;
+    if (linha) { const f = linha.split('\t'); if (f.length >= 3) pedaco = parseInt(f[2], 10) || 0; }
+    let b = acharBloco(await get(FILMES + 'series-' + L + '-' + pedaco + '.txt'), v.title);
+    if (b) return b;
+    b = acharBloco(await get(FILMES + 'redeflix/links-animes.txt'), v.title);
+    if (b) return b;
+    return acharBloco(await get(FILMES + 'redeflix/links-doramas.txt'), v.title);
+  }
+
+  function episodios(bloco) {
+    const m = new Map();
+    for (const raw of bloco.split('\n')) {
+      const f = raw.trim().split('\t');
+      if (f.length < 4) continue;
+      const s = parseInt(f[0], 10), e = parseInt(f[1], 10);
+      if (!Number.isFinite(s) || !Number.isFinite(e)) continue;
+      if (!m.has(s)) m.set(s, new Set());
+      m.get(s).add(e);
+    }
+    const out = new Map();
+    [...m.keys()].sort((a, b) => a - b).forEach((s) => out.set(s, [...m.get(s)].sort((a, b) => a - b)));
+    return out;
+  }
+
+  async function resolverFilme(v, prefTag) {
+    const t = await get(FILMES + 'filmes-' + letraArquivo(v) + '.txt');
+    const linha = t ? acharLinha(t, v.title) : null;
+    if (!linha) return { urls: [], hasPref: false };
+    const pref = [], alt = [];
+    linha.split('\t').slice(1).forEach((part) => {
+      const eq = part.indexOf('=');
+      if (eq > 1) (part.slice(0, eq).trim().toLowerCase() === prefTag ? pref : alt).push(...part.slice(eq + 1).split(','));
+    });
+    return { urls: await ordenar(pref, alt), hasPref: pref.length > 0 };
+  }
+
+  async function resolverEpisodio(v, bloco, season, episode, prefTag) {
+    return deBloco(bloco || (await blocoSerie(v)), season, episode, prefTag);
+  }
+
+  window.TVData = {
+    CATS, CAT_NOMES, isHttps, loadChannels, loadIndex, loadFiltros, rows, filtrar, buscar, normalizar,
+    blocoSerie, episodios, resolverFilme, resolverEpisodio,
+  };
+})();

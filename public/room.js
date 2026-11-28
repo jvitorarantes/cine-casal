@@ -1,0 +1,82 @@
+// The Original TV (web) — sala "Assistir juntos".
+// Fala com o servidor (Socket.IO) no mesmo protocolo do app Android: quem cria a sala controla; os outros acompanham.
+(function () {
+  const R = {
+    active: false, host: false, code: '', name: '', members: [], content: null,
+    exp: { playing: false, time: 0, at: 0 }, lastKey: '', connected: true, on: {},
+  };
+  let socket = null, hostToken = '', entrou = false, tentativa = null;
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } },
+  };
+  const emit = (ev, ...a) => { const f = R.on[ev]; if (f) f(...a); };
+
+  R.expectedTime = () => (R.exp.playing ? R.exp.time + (Date.now() - R.exp.at) / 1000 : R.exp.time);
+  R.keyOf = (c) => (!c ? '' : [c.k, c.title, c.season | 0, c.episode | 0, c.name, c.url].join('|'));
+  R.contentVod = (v, season, episode) => ({
+    k: 'vod', title: v.title, poster: v.poster || '', letter: v.letter || '#', series: !!v.series, year: v.year || '',
+    category: v.category || '', season: v.series ? season : 0, episode: v.series ? episode : 0,
+  });
+  R.contentLive = (name) => ({ k: 'live', name });
+
+  function entrar(create) {
+    socket.emit('join', { app: 'tv', name: R.name, code: R.code, create: create && !entrou, hostToken: hostToken || undefined }, (res) => {
+      if (!res || res.error) {
+        const err = (res && res.error) || 'Não foi possível entrar na sala.';
+        if (!entrou && tentativa) { tentativa.reject(new Error(err)); tentativa = null; R.leave(); } else emit('system', err);
+        return;
+      }
+      R.host = !!res.isHost; R.active = true; entrou = true;
+      if (res.hostToken) { hostToken = res.hostToken; store.set('tvweb_host_' + R.code, hostToken); }
+      R.members = (res.room && res.room.members) || [];
+      const st = res.room && res.room.state;
+      if (st) R.exp = { playing: !!st.playing, time: st.time || 0, at: Date.now() };
+      R.content = (res.room && res.room.content) || null;
+      store.set('tvweb_name', R.name);
+      if (tentativa) { tentativa.resolve(); tentativa = null; }
+    });
+  }
+
+  // Cria ou entra. Resolve quando entrou; rejeita com a mensagem de erro do servidor.
+  R.connect = (name, code, create) => new Promise((resolve, reject) => {
+    R.leave();
+    R.name = name; R.code = code; R.content = null; R.lastKey = '';
+    hostToken = store.get('tvweb_host_' + code);
+    tentativa = { resolve, reject };
+    socket = io({ reconnection: true, reconnectionDelay: 1000 });
+    socket.on('connect', () => { R.connected = true; emit('connection', true); entrar(create); });
+    socket.on('disconnect', () => { R.connected = false; emit('connection', false); });
+    socket.on('connect_error', () => {
+      if (!entrou && tentativa) { tentativa.reject(new Error('Não consegui conectar ao servidor.')); tentativa = null; R.leave(); }
+    });
+    socket.on('sync', (m) => { R.exp = { playing: !!m.playing, time: m.time || 0, at: Date.now() }; emit('sync', m.action, !!m.playing, m.time || 0); });
+    socket.on('content', (c) => { R.content = c; R.exp = { playing: false, time: 0, at: Date.now() }; emit('content', c); });
+    socket.on('video', (url) => { const c = { k: 'url', url }; R.content = c; R.exp = { playing: false, time: 0, at: Date.now() }; emit('content', c); });
+    socket.on('members', (m) => { R.members = m; emit('members', m); });
+    socket.on('chat', (m) => emit('chat', m.name, m.text));
+    socket.on('heart', (m) => emit('heart', m.name));
+    socket.on('system', (t) => emit('system', t));
+  });
+
+  R.leave = () => {
+    if (socket) { socket.removeAllListeners(); socket.disconnect(); socket = null; }
+    R.active = false; R.host = false; R.content = null; R.lastKey = ''; R.members = []; entrou = false; tentativa = null;
+  };
+
+  // ---- ações de quem criou a sala ----
+  R.pushContent = (c) => {
+    R.content = c; R.lastKey = R.keyOf(c); R.exp = { playing: false, time: 0, at: Date.now() };
+    if (socket && R.host) socket.emit('set-content', c, () => {});
+  };
+  R.control = (action, time) => {
+    if (!socket || !R.host) return;
+    R.exp = { playing: action === 'play' || (action !== 'pause' && R.exp.playing), time, at: Date.now() };
+    socket.emit('control', { action, time: Math.max(0, time) });
+  };
+  R.chat = (t) => { if (socket) socket.emit('chat', t); };
+  R.heart = () => { if (socket) socket.emit('heart'); };
+
+  window.TVRoom = R;
+})();
