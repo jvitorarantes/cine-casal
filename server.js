@@ -56,7 +56,13 @@ app.get('/api/rooms', (req, res) => {
 const rooms = new Map();
 
 function normalizeCode(code) {
-  return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+  return String(code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 40);
+}
+
+// A sala é encontrada pelo NOME: "Noite de Filme!" e "noite de filme" viram o mesmo identificador interno (NOITE-DE-FILME).
+function slugSala(nome) {
+  return String(nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 }
 
 function cleanName(name) {
@@ -158,6 +164,7 @@ io.on('connection', (socket) => {
     let code = normalizeCode(payload && payload.code);
     let name = cleanName(payload && payload.name);
     // App/site "Juntos": quem cria a sala não precisa inventar um código; se deixar vazio, o servidor gera um.
+    if (!code && payload && payload.app === 'tv') code = slugSala(payload.roomName);          // entra/cria pelo nome da sala
     if (!code && payload && payload.app === 'tv' && payload.create) code = gerarCodigo();
     if (!code) return reply({ error: 'Digite um código de sala.' });
     if (!name) return reply({ error: 'Digite seu nome.' });
@@ -232,7 +239,7 @@ io.on('connection', (socket) => {
     } else if (room.videoUrl === null && !isTv) {
       return reply({ error: 'Essa sala é do aplicativo de TV. Entre pelo app.' });
     } else if (isTv && payload.create) {
-      return reply({ error: 'Esse código de sala já está em uso. Escolha outro.' });
+      return reply({ error: 'Já existe uma sala com esse nome. Escolha outro nome (ou use Entrar).' });
     }
 
     // Sala com senha: quem não é o criador precisa informá-la (o criador que volta usa o token dele).

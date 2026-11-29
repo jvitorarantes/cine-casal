@@ -23,7 +23,7 @@ const ok = (m) => console.log('OK  ', m);
   // 2. código repetido
   const other = mk(); await new Promise(r => other.on('connect', r));
   r = await emit(other, 'join', { app: 'tv', name: 'X', code: 'AMOR1', create: true });
-  assert(r.error && /em uso/.test(r.error)); other.disconnect(); ok('código em uso é recusado');
+  assert(r.error && /já existe/i.test(r.error)); other.disconnect(); ok('nome/código em uso é recusado');
 
   // 3. convidado entra
   r = await emit(guest, 'join', { app: 'tv', name: 'Ana', code: 'AMOR1' });
@@ -100,7 +100,7 @@ const ok = (m) => console.log('OK  ', m);
     assert(r.ok && r.room.content === null); ok('quem entra na sala nova não abre o filme antigo');
     const f = mk(); await new Promise(x => f.on('connect', x));
     r = await emit(f, 'join', { app: 'tv', name: 'Outro', code: 'REUSO', create: true });
-    assert(r.error && /em uso/.test(r.error)); f.disconnect(); ok('com gente na sala, o código continua "em uso"');
+    assert(r.error && /já existe/i.test(r.error)); f.disconnect(); ok('com gente na sala, o nome continua "em uso"');
     c.disconnect(); d.disconnect(); await wait(300);
     // mesmo criador (com o token) recria o código vazio: também recomeça limpo
     const g = mk(); await new Promise(x => g.on('connect', x));
@@ -224,8 +224,10 @@ const ok = (m) => console.log('OK  ', m);
     const a = mk(), b = mk();
     await Promise.all([a, b].map(x => new Promise(r => x.on('connect', r))));
     let r = await emit(a, 'join', { app: 'tv', name: 'Ana', create: true, roomName: 'Noite de filme', cid: 'g1' });
-    assert(r.ok && r.isHost && /^[A-HJ-NP-Z2-9]{5}$/.test(r.room.code), 'código: ' + JSON.stringify(r.room && r.room.code));
-    const gerado = r.room.code; ok('sem código, o servidor gera um de 5 letras/números (' + gerado + ')');
+    assert(r.ok && r.isHost && r.room.code === 'NOITE-DE-FILME', 'código: ' + JSON.stringify(r.room && r.room.code));
+    const gerado = r.room.code; ok('sem código, a sala usa o nome como identificador (' + gerado + ')');
+    const sem = mk(); await new Promise(x => sem.on('connect', x));
+    const rs = await emit(sem, 'join', { app: 'tv', name: 'Zé', create: true, cid: 'g0' }); assert(rs.ok && /^[A-HJ-NP-Z2-9]{5}$/.test(rs.room.code)); ok('sem nome nem código (clientes antigos), o servidor gera um de 5 letras/números'); sem.disconnect();
     const l = await (await fetch(url + '/api/rooms')).json(); assert(l.find(x => x.code === gerado && x.name === 'Noite de filme')); ok('a sala aparece na lista com o nome dado');
     r = await emit(b, 'join', { app: 'tv', name: 'Beto', code: gerado.toLowerCase(), cid: 'g2' }); assert(r.ok && !r.isHost && r.room.title === 'Noite de filme'); ok('outra pessoa entra pelo código gerado');
     const c = mk(); await new Promise(x => c.on('connect', x));
@@ -251,6 +253,19 @@ const ok = (m) => console.log('OK  ', m);
     r = await emit(c2, 'join', { app: 'tv', name: 'Caio', code: 'TRANCADA', hostToken: tokC, cid: 'p3' }); assert(r.ok && r.isHost); ok('o criador volta de uma queda com o token, sem digitar a senha de novo');
     c2.disconnect();
     [a, b, c, d, e].forEach(x => x.disconnect());
+  }
+
+  // 20. A sala é encontrada pelo nome (sem código à vista)
+  {
+    const a = mk(), b = mk(), c = mk(), d = mk();
+    await Promise.all([a, b, c, d].map(x => new Promise(r => x.on('connect', r))));
+    let r = await emit(a, 'join', { app: 'tv', name: 'Ana', create: true, roomName: 'Sessão da Tarde!', password: 'x1', cid: 'n1' });
+    assert(r.ok && r.room.code === 'SESSAO-DA-TARDE' && r.room.title === 'Sessão da Tarde!', JSON.stringify(r.room && [r.room.code, r.room.title])); ok('criar pelo nome: "Sessão da Tarde!" vira o identificador SESSAO-DA-TARDE (sem acento nem símbolos)');
+    r = await emit(b, 'join', { app: 'tv', name: 'Beto', roomName: 'sessao da tarde', password: 'x1', cid: 'n2' }); assert(r.ok && !r.isHost && r.room.title === 'Sessão da Tarde!'); ok('entrar digitando o nome (maiúsculas/acentos não importam) + senha');
+    r = await emit(c, 'join', { app: 'tv', name: 'Caio', roomName: 'SESSÃO DA TARDE', cid: 'n3' }); assert(r.error && r.senha === true); ok('pelo nome, sem senha, a sala trancada recusa');
+    r = await emit(d, 'join', { app: 'tv', name: 'Duda', create: true, roomName: 'sessao da tarde', cid: 'n4' }); assert(r.error && /já existe/i.test(r.error)); ok('criar de novo um nome que já existe é recusado');
+    r = await emit(d, 'join', { app: 'tv', name: 'Duda', roomName: 'Não Existe', cid: 'n4' }); assert(r.error && /não existe/.test(r.error)); ok('entrar num nome que não existe avisa');
+    [a, b, c, d].forEach(x => x.disconnect());
   }
 
   console.log('\nTODOS OS TESTES PASSARAM');

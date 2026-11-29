@@ -55,14 +55,17 @@
   }
 
   // Cria ou entra. Resolve quando entrou; rejeita com a mensagem de erro do servidor.
+  // Mesmo cálculo do servidor: o nome da sala vira o identificador interno (sem acento/símbolos).
+  const slugSala = (n) => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+
   R.connect = (name, code, create, roomName, priv, password) => new Promise((resolve, reject) => {
     R.leave();
     R.delay = 2; R.chatLog = []; R.name = name; R.code = code; R.content = null; R.lastKey = ''; R.title = ''; nomeEscolhido = name;
     R.password = (password || '').trim();
-    R.roomName = create ? (roomName || '') : ''; R.private = create && !!priv;
+    R.roomName = roomName || ''; R.private = create && !!priv;
     // Só quem está criando a sala reaproveita o token (voltar a ser o dono do próprio código). Quem aperta "Entrar"
     // entra sempre como convidado, mesmo que o outro aparelho/aba do mesmo navegador seja o dono.
-    hostToken = create ? aba.get('tvweb_host_' + code) : '';
+    hostToken = create ? aba.get('tvweb_host_' + (code || slugSala(roomName))) : '';
     tentativa = { resolve, reject };
     socket = io({ reconnection: true, reconnectionDelay: 1000 });
     socket.on('connect', () => { R.connected = true; emit('connection', true); entrar(create); });
