@@ -36,7 +36,7 @@
       <button id="p-src" class="pbtn">Fonte</button>
       <button id="p-ver" class="pbtn hidden">Versão: Dublado</button>
       <button id="p-heart" class="pbtn hidden">❤</button>
-      <button id="p-chat" class="pbtn hidden">💌</button>
+      <button id="p-chat" class="pbtn hidden" title="Mostrar/esconder o chat">💌<span id="chat-n" class="hidden"></span></button>
       <button id="p-fs" class="pbtn" title="Tela cheia">⛶</button>
     </div>
     <div id="p-guest" class="hidden">🍿 Quem criou a sala controla o filme</div>
@@ -46,6 +46,13 @@
       <input id="p-seek" type="range" min="0" max="1000" value="0" step="1">
       <button id="p-sync" class="pbtn hidden" title="Sincronizar com quem controla a sala">🔄 Sincronizar</button>
       <button id="p-mute" class="pbtn" title="Som">🔊</button>
+    </div>
+    <!-- Chat da sala: à direita com a tela deitada (embaixo se estiver em pé); arraste a borda para alargar, 💌 ou ✕ para esconder -->
+    <div id="chat" class="hidden">
+      <div id="chat-grip" title="Arraste para alargar"></div>
+      <div id="chat-head"><b>💌 Chat da sala</b><button id="chat-x" class="pbtn" title="Esconder o chat">✕</button></div>
+      <div id="chat-log"></div>
+      <form id="chat-form" autocomplete="off"><input id="chat-in" placeholder="Escreva uma mensagem" maxlength="500" enterkeyhint="send"><button class="pbtn" type="submit">➤</button></form>
     </div>
     <div id="p-unlock" class="hidden"><button id="p-unlock-btn" class="btn primary big">🍿 Toque para assistir junto</button></div>
     <div id="p-warn" class="hidden"></div>

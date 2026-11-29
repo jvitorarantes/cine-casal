@@ -96,7 +96,7 @@
     $('p-prev').onclick = () => zap(-1);
     $('p-next').onclick = () => zap(1);
     $('p-heart').onclick = () => TVRoom.heart();
-    $('p-chat').onclick = () => P.hooks.cartinha && P.hooks.cartinha();
+    $('p-chat').onclick = () => (P.hooks.chat ? P.hooks.chat() : P.hooks.cartinha && P.hooks.cartinha());
     $('p-fs').onclick = tela;
     $('p-mute').onclick = () => { video.muted = !video.muted; $('p-mute').textContent = video.muted ? '🔇' : '🔊'; };
     $('p-unlock-btn').onclick = () => { $('p-unlock').classList.add('hidden'); video.muted = false; if (follow()) applyExpected(true); else video.play().catch(() => {}); };

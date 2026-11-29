@@ -102,3 +102,21 @@ input.busca { width:100%; font-size:20px; padding:14px 16px; margin-bottom:14px;
   .detail { flex-direction:column; } .detail img { width:120px; }
   #p-title { max-width:60vw; font-size:15px; } .pbtn { padding:8px 12px; }
 }
+
+/* ---- chat da sala dentro do player ---- */
+#chat { --chatw:300px; z-index:7; position:absolute; top:64px; bottom:76px; right:0; width:var(--chatw); max-width:70%; display:flex; flex-direction:column; background:rgba(11,14,20,.88); border-left:1px solid #2a3142; border-radius:14px 0 0 14px; }
+#chat.hidden { display:none; }
+#chat-grip { position:absolute; left:-8px; top:0; bottom:0; width:16px; cursor:ew-resize; touch-action:none; z-index:2; }
+#chat-grip::after { content:''; position:absolute; left:6px; top:50%; width:4px; height:44px; margin-top:-22px; border-radius:4px; background:#4a5570; }
+#chat-head { display:flex; align-items:center; justify-content:space-between; padding:8px 10px 6px 14px; }
+#chat-head .pbtn { padding:4px 10px; }
+#chat-log { flex:1; overflow-y:auto; padding:4px 12px; display:flex; flex-direction:column; gap:6px; -webkit-overflow-scrolling:touch; }
+#chat-log .msg { background:#1b2233; border-radius:12px; padding:6px 10px; max-width:92%; word-break:break-word; font-size:14px; line-height:1.35; }
+#chat-log .msg.mine { align-self:flex-end; background:#5b3a73; }
+#chat-log .msg b { display:block; font-size:12px; opacity:.75; }
+#chat-log .vazio { opacity:.6; font-size:13px; text-align:center; margin-top:10px; }
+#chat-form { display:flex; gap:6px; padding:8px 10px 10px; }
+#chat-form input { flex:1; min-width:0; font-size:16px; }
+#chat-n { background:#ff4d7d; border-radius:999px; font-size:11px; padding:1px 6px; margin-left:6px; }
+/* em pé (celular): o chat sobe como uma gaveta embaixo */
+@media (orientation:portrait) { #player:not(.rot) #chat { top:auto; left:0; right:0; width:auto; max-width:none; height:44%; bottom:70px; border-left:0; border-radius:14px 14px 0 0; border-top:1px solid #2a3142; } #player:not(.rot) #chat-grip { display:none; } }

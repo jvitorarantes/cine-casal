@@ -56,7 +56,7 @@
   // Cria ou entra. Resolve quando entrou; rejeita com a mensagem de erro do servidor.
   R.connect = (name, code, create, roomName, priv) => new Promise((resolve, reject) => {
     R.leave();
-    R.delay = 2; R.name = name; R.code = code; R.content = null; R.lastKey = ''; R.title = ''; nomeEscolhido = name;
+    R.delay = 2; R.chatLog = []; R.name = name; R.code = code; R.content = null; R.lastKey = ''; R.title = ''; nomeEscolhido = name;
     R.roomName = create ? (roomName || '') : ''; R.private = create && !!priv;
     // Só quem está criando a sala reaproveita o token (voltar a ser o dono do próprio código). Quem aperta "Entrar"
     // entra sempre como convidado, mesmo que o outro aparelho/aba do mesmo navegador seja o dono.
@@ -74,7 +74,7 @@
     socket.on('room-deleted', () => { R.leave(); emit('deleted'); });
     socket.on('video', (url) => { const c = { k: 'url', url }; R.content = c; R.exp = { playing: false, time: 0, at: Date.now() }; emit('content', c); });
     socket.on('members', (m) => { R.members = m; emit('members', m); });
-    socket.on('chat', (m) => emit('chat', m.name, m.text));
+    socket.on('chat', (m) => { (R.chatLog = R.chatLog || []).push({ name: m.name, text: m.text, at: m.at || Date.now() }); if (R.chatLog.length > 200) R.chatLog.shift(); emit('chat', m.name, m.text); });
     socket.on('heart', (m) => emit('heart', m.name));
     socket.on('system', (t) => emit('system', t));
   });
