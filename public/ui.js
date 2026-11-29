@@ -412,9 +412,18 @@
       log.scrollTop = log.scrollHeight;
     }
     function badge() { const n = $('chat-n'); n.textContent = String(naoLidas); n.classList.toggle('hidden', !naoLidas); }
+    // Teclado do celular: o player acompanha a parte visível da tela (o filme fica acima do teclado, o chat logo abaixo).
+    function ajustarTeclado() {
+      const vv = window.visualViewport, pl = $('player');
+      if (!vv || pl.classList.contains('rot') || painel().classList.contains('hidden') || vv.height > window.innerHeight - 60) {
+        pl.style.height = ''; pl.style.top = ''; pl.style.bottom = ''; return;
+      }
+      pl.style.bottom = 'auto'; pl.style.top = vv.offsetTop + 'px'; pl.style.height = vv.height + 'px';
+    }
+    if (window.visualViewport) { visualViewport.addEventListener('resize', ajustarTeclado); visualViewport.addEventListener('scroll', ajustarTeclado); }
     const aberto = () => !painel().classList.contains('hidden');
-    function abrir() { painel().classList.remove('hidden'); naoLidas = 0; badge(); desenhar(); }
-    function fechar() { painel().classList.add('hidden'); }
+    function abrir() { painel().classList.remove('hidden'); $('player').classList.add('chat-on'); naoLidas = 0; badge(); desenhar(); ajustarTeclado(); }
+    function fechar() { painel().classList.add('hidden'); $('player').classList.remove('chat-on'); ajustarTeclado(); }
     function alternar() { if (aberto()) fechar(); else { abrir(); if (!matchMedia('(pointer:coarse)').matches) $('chat-in').focus(); } }
     function chegou(n, t) {
       if (!TVPlayer.isOpen()) return false;
@@ -441,14 +450,14 @@
           const d = (rot() ? ev.clientY : ev.clientX) - p0;
           const maxW = Math.floor(($('player').getBoundingClientRect()[rot() ? 'height' : 'width']) * 0.7);
           const w = Math.max(200, Math.min(maxW, Math.round(w0 - d)));
-          painel().style.setProperty('--chatw', w + 'px');
+          $('player').style.setProperty('--chatw', w + 'px');
           S.set('tvweb_chatw', String(w));
         };
         const fim = () => { grip.removeEventListener('pointermove', mover); grip.removeEventListener('pointerup', fim); grip.removeEventListener('pointercancel', fim); };
         grip.addEventListener('pointermove', mover); grip.addEventListener('pointerup', fim); grip.addEventListener('pointercancel', fim);
       });
       const w = parseInt(S.get('tvweb_chatw', ''), 10);
-      if (w >= 200 && w <= 900) painel().style.setProperty('--chatw', w + 'px');
+      if (w >= 200 && w <= 900) $('player').style.setProperty('--chatw', w + 'px');
     }
     return { iniciar, alternar, chegou, fechar, resetar() { naoLidas = 0; badge(); fechar(); } };
   })();
