@@ -395,6 +395,65 @@
     m.classList.remove('hidden', 'wide'); t.focus();
   }
 
+  // ------------------------------------------------------- chat dentro do player
+  const Chat = (() => {
+    const painel = () => $('chat');
+    let naoLidas = 0;
+    const rot = () => $('player').classList.contains('rot');
+    function linha(m) {
+      const eu = m.name === TVRoom.name;
+      return h('div', { class: 'msg' + (eu ? ' mine' : '') }, h('b', { text: eu ? 'Você' : m.name }), document.createTextNode(m.text));
+    }
+    function desenhar() {
+      const log = $('chat-log'); log.innerHTML = '';
+      const l = TVRoom.chatLog || [];
+      if (!l.length) log.append(h('div', { class: 'vazio', text: 'Nenhuma mensagem ainda. Diga oi 💗' }));
+      l.forEach((m) => log.append(linha(m)));
+      log.scrollTop = log.scrollHeight;
+    }
+    function badge() { const n = $('chat-n'); n.textContent = String(naoLidas); n.classList.toggle('hidden', !naoLidas); }
+    const aberto = () => !painel().classList.contains('hidden');
+    function abrir() { painel().classList.remove('hidden'); naoLidas = 0; badge(); desenhar(); }
+    function fechar() { painel().classList.add('hidden'); }
+    function alternar() { if (aberto()) fechar(); else { abrir(); if (!matchMedia('(pointer:coarse)').matches) $('chat-in').focus(); } }
+    function chegou(n, t) {
+      if (!TVPlayer.isOpen()) return false;
+      if (aberto()) {
+        const log = $('chat-log'), colado = log.scrollTop + log.clientHeight >= log.scrollHeight - 40;
+        if (log.querySelector('.vazio')) log.innerHTML = '';
+        log.append(linha({ name: n, text: t }));
+        if (colado || n === TVRoom.name) log.scrollTop = log.scrollHeight;
+        return true;      // já está visível no chat: sem aviso
+      }
+      naoLidas++; badge();
+      return false;       // chat escondido: mostra o aviso (toast) e o contador no 💌
+    }
+    function iniciar() {
+      $('chat-x').onclick = fechar;
+      $('chat-form').onsubmit = (e) => { e.preventDefault(); const v = $('chat-in').value.trim(); if (v) { TVRoom.chat(v); $('chat-in').value = ''; } };
+      $('chat-in').addEventListener('keydown', (e) => e.stopPropagation()); // teclas do chat não viram atalhos do player
+      // alargar arrastando a borda (com o player deitado pelo CSS, o eixo horizontal do chat é o vertical da tela)
+      const grip = $('chat-grip');
+      grip.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); grip.setPointerCapture(e.pointerId);
+        const p0 = rot() ? e.clientY : e.clientX, w0 = painel().getBoundingClientRect()[rot() ? 'height' : 'width'];
+        const mover = (ev) => {
+          const d = (rot() ? ev.clientY : ev.clientX) - p0;
+          const maxW = Math.floor(($('player').getBoundingClientRect()[rot() ? 'height' : 'width']) * 0.7);
+          const w = Math.max(200, Math.min(maxW, Math.round(w0 - d)));
+          painel().style.setProperty('--chatw', w + 'px');
+          S.set('tvweb_chatw', String(w));
+        };
+        const fim = () => { grip.removeEventListener('pointermove', mover); grip.removeEventListener('pointerup', fim); grip.removeEventListener('pointercancel', fim); };
+        grip.addEventListener('pointermove', mover); grip.addEventListener('pointerup', fim); grip.addEventListener('pointercancel', fim);
+      });
+      const w = parseInt(S.get('tvweb_chatw', ''), 10);
+      if (w >= 200 && w <= 900) painel().style.setProperty('--chatw', w + 'px');
+    }
+    return { iniciar, alternar, chegou, fechar, resetar() { naoLidas = 0; badge(); fechar(); } };
+  })();
+  Chat.iniciar();
+
   // ------------------------------------------------------- tela de espera (convidados)
   // Aparece quando você entrou numa sala e quem criou ainda não escolheu o que passar; some quando o filme começa.
   function atualizarEspera() {
@@ -452,7 +511,7 @@
       render('juntos');
     },
     members() { if (aba === 'juntos' && !TVPlayer.isOpen()) render('juntos'); atualizarEspera(); },
-    chat(n, t) { toast('💌 ' + n + ': ' + t); },
+    chat(n, t) { if (!Chat.chegou(n, t)) toast('💌 ' + n + ': ' + t); },
     heart(n) { floatHeart(n); },
     system(t) { toast(t); },
     connection(ok) { if (!ok) toast('Conexão perdida… tentando voltar 💫'); atualizarEspera(); },
@@ -464,7 +523,8 @@
     versao: () => S.get('tvweb_versao', 'dub'),
     setVersao: (v) => S.set('tvweb_versao', v),
     cartinha,
-    onClose() { if (aba === 'vod' || aba === 'hist' || aba === 'juntos') render(aba); atualizarEspera(); },
+    chat: () => Chat.alternar(),
+    onClose() { Chat.fechar(); if (aba === 'vod' || aba === 'hist' || aba === 'juntos') render(aba); atualizarEspera(); },
   };
 
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) fecharModal(); });
