@@ -32,6 +32,17 @@
   </div>
   <div id="aviso" class="hidden"></div>
 
+  <!-- Tela "ouvindo": mostra que o microfone está mesmo escutando -->
+  <div id="ouvindo" class="hidden">
+    <div class="palco"><span class="halo"></span><span class="halo h2"></span><span class="bola" id="o-bola">🎤</span></div>
+    <div id="o-status">Já pode falar! 🎤</div>
+    <div id="o-frase">Diga o nome do desenho…</div>
+    <button id="o-cancelar" class="botao verm">✖ Cancelar</button>
+  </div>
+
+  <!-- Só deitado: no celular em pé pede para girar -->
+  <div id="gire"><div class="gire-icone">📱</div><div class="gire-texto">Deite o celular<br>para assistir! 🔄</div></div>
+
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <script src="../data.js"></script>
   <script src="tutu.js"></script>
