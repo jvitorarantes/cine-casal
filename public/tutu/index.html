@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tutu TV</title>
+  <meta name="theme-color" content="#7b5cff">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Tutu TV">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta property="og:title" content="Tutu TV">
+  <meta property="og:description" content="Desenhos, filmes e séries para crianças.">
+  <meta property="og:image" content="icon-512.png">
+  <link rel="preconnect" href="https://filmes-saimo.pages.dev" crossorigin>
+  <link rel="preconnect" href="https://canais-saimo.pages.dev" crossorigin>
+  <link rel="stylesheet" href="tutu.css">
+</head>
+<body>
+  <main id="tela"></main>
+
+  <!-- Player: tela cheia, só Voltar e Outro -->
+  <div id="player" class="hidden">
+    <video id="vid" playsinline webkit-playsinline controls preload="auto"></video>
+    <div id="p-status" class="hidden"></div>
+    <div id="p-barra">
+      <button id="p-voltar" class="botao roxo">⬅ Voltar</button>
+      <span id="p-titulo"></span>
+      <button id="p-outro" class="botao laranja">🔄 Outro</button>
+    </div>
+  </div>
+  <div id="aviso" class="hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="../data.js"></script>
+  <script src="tutu.js"></script>
+</body>
+</html>
