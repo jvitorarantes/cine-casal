@@ -96,6 +96,11 @@
     $('p-prev').onclick = () => zap(-1);
     $('p-next').onclick = () => zap(1);
     $('p-heart').onclick = () => TVRoom.heart();
+    $('p-react').onclick = () => $('reacts').classList.toggle('hidden');
+    $('p-invite').onclick = () => P.hooks.convidar && P.hooks.convidar();
+    $('p-voice').onclick = () => P.hooks.voz && P.hooks.voz();
+    $('p-vmute').onclick = () => TVVoice.alternarMudo();
+    $('reacts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { TVRoom.react(b.textContent); $('reacts').classList.add('hidden'); } });
     $('p-chat').onclick = () => (P.hooks.chat ? P.hooks.chat() : P.hooks.cartinha && P.hooks.cartinha());
     $('p-fs').onclick = tela;
     $('p-mute').onclick = () => { video.muted = !video.muted; $('p-mute').textContent = video.muted ? '🔇' : '🔊'; };
@@ -173,6 +178,9 @@
     $('p-ver').classList.toggle('hidden', st.kind !== 'vod');
     $('p-heart').classList.toggle('hidden', !room());
     $('p-chat').classList.toggle('hidden', !room());
+    ['p-react', 'p-invite'].forEach((i) => $(i).classList.toggle('hidden', !room()));
+    $('p-voice').classList.toggle('hidden', !room() || !TVVoice.suportado());
+    $('reacts').classList.add('hidden');
     atualizarVersaoBtn();
     showBars(false);
     clearInterval(tickTimer);
@@ -198,6 +206,7 @@
   P.close = () => {
     if (!st) return;
     salvarPosicao();
+    if (host() && st && st.kind !== 'live' && video && video.currentTime > 20 && P.hooks.guardarRetomar) P.hooks.guardarRetomar(TVRoom.content, video.currentTime);
     if (host()) TVRoom.stop();                     // quem criou fechou o player: os convidados voltam para a espera
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     cleanup(true);

@@ -7,7 +7,11 @@
   const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
   const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
 
-  async function get(url, tentativas = 3) {
+  // Cache das listas no aparelho: abre na hora com o que já baixou e atualiza em segundo plano. "Limpar cache" apaga isto.
+  const CACHE = 'cc-listas-v1';
+  const abrirCache = () => (('caches' in window) ? caches.open(CACHE).catch(() => null) : Promise.resolve(null));
+
+  async function baixar(url, tentativas) {
     for (let i = 0; i < tentativas; i++) {
       try {
         const r = await fetch(url);
@@ -19,6 +23,31 @@
       } catch (e) { /* tenta de novo */ }
     }
     return '';
+  }
+
+  async function get(url, tentativas = 3) {
+    const c = await abrirCache();
+    const hit = c ? await c.match(url).catch(() => null) : null;
+    if (hit) {
+      const antigo = await hit.text();
+      if (antigo.trim()) {
+        baixar(url, 1).then((t) => { if (t && c) c.put(url, new Response(t)); }).catch(() => {});
+        return antigo;
+      }
+    }
+    const t = await baixar(url, tentativas);
+    if (t && c) c.put(url, new Response(t)).catch(() => {});
+    return t;
+  }
+
+  async function limparCache() {
+    let apagou = false;
+    try { if ('caches' in window) apagou = await caches.delete(CACHE); } catch (e) { /* sem cache */ }
+    canais = null; indice = null; bases = null; idiomaMapa = null;
+    for (const k of Object.keys(filtros)) delete filtros[k];
+    for (const k of Object.keys(fileirasCache)) delete fileirasCache[k];
+    buscaLetra = ''; buscaChaves = []; buscaLinhas = [];
+    return apagou;
   }
 
   const isHttps = (u) => /^https:\/\//i.test(u);
@@ -375,6 +404,6 @@
 
   window.TVData = {
     CATS, CAT_NOMES, isHttps, loadChannels, loadIndex, loadFiltros, rows, filtrar, buscar, normalizar,
-    blocoSerie, episodios, resolverFilme, resolverEpisodio,
+    blocoSerie, episodios, resolverFilme, resolverEpisodio, limparCache,
   };
 })();
