@@ -20,6 +20,10 @@
   // Identificador desta aba: se a conexão cair e voltar, o servidor sabe que é a mesma pessoa (não "nome repetido").
   const cid = (() => { let v = aba.get('tvweb_cid'); if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); aba.set('tvweb_cid', v); } return v; })();
 
+  // Convidado assiste 3 s atrás de quem controla: dá folga para a internet e o vídeo não trava tentando alcançar.
+  // Começa 2 s atrás; "Sincronizar" zera (mesmo segundo do criador); se o vídeo travar, o atraso aumenta um pouco sozinho.
+  R.delay = 2;
+  R.guestTime = () => (R.exp.playing ? Math.max(0, R.expectedTime() - R.delay) : R.exp.time);
   R.expectedTime = () => (R.exp.playing ? R.exp.time + (Date.now() - R.exp.at) / 1000 : R.exp.time);
   R.keyOf = (c) => (!c ? '' : [c.k, c.title, c.season | 0, c.episode | 0, c.name, c.url].join('|'));
   R.contentVod = (v, season, episode) => ({
@@ -52,7 +56,7 @@
   // Cria ou entra. Resolve quando entrou; rejeita com a mensagem de erro do servidor.
   R.connect = (name, code, create, roomName, priv) => new Promise((resolve, reject) => {
     R.leave();
-    R.name = name; R.code = code; R.content = null; R.lastKey = ''; R.title = ''; nomeEscolhido = name;
+    R.delay = 2; R.name = name; R.code = code; R.content = null; R.lastKey = ''; R.title = ''; nomeEscolhido = name;
     R.roomName = create ? (roomName || '') : ''; R.private = create && !!priv;
     // Só quem está criando a sala reaproveita o token (voltar a ser o dono do próprio código). Quem aperta "Entrar"
     // entra sempre como convidado, mesmo que o outro aparelho/aba do mesmo navegador seja o dono.

@@ -52,20 +52,34 @@
       setStatus('');
       if (pendingPlay && host() && st && st.kind !== 'live') { pendingPlay = false; TVRoom.control('play', video.currentTime); }
     });
-    video.addEventListener('canplay', () => { if (follow()) applyExpected(true); });
+    video.addEventListener('playing', () => { jaTocou = true; });
+    video.addEventListener('canplay', () => { if (follow()) { applyExpected(!alinhou); alinhou = true; } }); // alinha de verdade só na abertura; depois de travadas, nada de pular
     video.addEventListener('timeupdate', atualizarBarra);
     video.addEventListener('durationchange', atualizarBarra);
     video.addEventListener('play', atualizarBarra);
     video.addEventListener('pause', () => { atualizarBarra(); showBars(true); });
     // Controles próprios (os do navegador somem e, no celular, ninguém acha): play/pausa, minutos e barra de avançar.
     $('p-play').onclick = () => { if (follow() || !video.src) return; if (video.paused) video.play().catch(() => {}); else video.pause(); };
+    $('p-sync').onclick = () => { TVRoom.delay = 0; ultimoSalto = 0; applyExpected('sync'); P.hooks.toast('Sincronizado com quem controla a sala 🔄'); };
     const seek = $('p-seek');
     seek.addEventListener('input', () => { arrastando = true; if (isFinite(video.duration)) $('p-time').textContent = fmtT((seek.value / 1000) * video.duration) + ' / ' + fmtT(video.duration); });
     seek.addEventListener('change', () => { arrastando = false; if (!follow() && isFinite(video.duration)) video.currentTime = (seek.value / 1000) * video.duration; });
-    video.addEventListener('waiting', () => setStatus('Carregando…'));
+    video.addEventListener('waiting', () => {
+      setStatus('Carregando…');
+      // Convidado que trava: se continuar parado por 1,5 s, aumenta o atraso em 1 s (até 6 s) e volta ao ponto da sala.
+      if (follow() && st && st.kind !== 'live' && TVRoom.exp.playing) {
+        setTimeout(() => {
+          const agora = Date.now();
+          if (!jaTocou || video.readyState >= 3 || !TVRoom.exp.playing || agora - ultimoAjuste < 8000 || TVRoom.delay >= 6) return;
+          ultimoAjuste = agora; TVRoom.delay += 1; // só aumenta a folga: o vídeo segue liso e se acerta devagar
+          P.hooks.toast('Conexão lenta: aumentei a folga para ' + TVRoom.delay + ' s');
+        }, 1500);
+      }
+    });
     video.addEventListener('error', () => onFail());
     video.addEventListener('play', () => {
       if (host() && st && st.kind !== 'live' && !pendingPlay) TVRoom.control('play', video.currentTime);
+      else if (follow() && st && st.kind !== 'live' && !TVRoom.exp.playing) setTimeout(() => applyExpected(false), 200); // sala pausada: convidado não retoma sozinho
     });
     video.addEventListener('pause', () => {
       if (!st || video.ended) return;
@@ -134,6 +148,7 @@
   P.isOpen = () => !!st && !$('player').classList.contains('hidden');
 
   P.open = (spec) => {
+    jaTocou = false; alinhou = false;
     bind();
     cleanup(false);
     st = Object.assign({ srcs: [], srcIdx: 0, season: 1, episode: 1, startSec: 0 }, spec);
@@ -151,6 +166,7 @@
     $('p-seek').classList.toggle('hidden', aoVivo);
     $('p-time').classList.toggle('hidden', aoVivo);
     $('p-bar').classList.toggle('hidden', aoVivo && guest);
+    $('p-sync').classList.toggle('hidden', !guest || aoVivo);
     atualizarBarra();
     $('p-prev').classList.toggle('hidden', st.kind !== 'live' || guest);
     $('p-next').classList.toggle('hidden', st.kind !== 'live' || guest);
@@ -377,22 +393,24 @@
   }
 
   // ------------------------------------------------------- sincronia (convidado)
-  let ultimoSalto = 0;
-  function applyExpected(force) {
+  let ultimoSalto = 0, ultimoAjuste = 0, jaTocou = false, alinhou = false;
+  function applyExpected(modo) {
+    // modo: true/'sync' = alinhar de verdade (abrir o vídeo, criador pulou no filme, botão Sincronizar); false = só ajuste suave.
     if (!follow() || !st || st.kind === 'live' || !video || video.readyState < 2) return;
-    const alvo = TVRoom.expectedTime();
+    const alvo = TVRoom.guestTime();
     const desvio = video.currentTime - alvo, ad = Math.abs(desvio), agora = Date.now();
-    // Saltar no vídeo faz ele recarregar ("travar"): só quando manda a sala (play/seek), quando está muito fora de ponto,
-    // ou fora de ponto há tempo. Desvios pequenos corrigem acelerando/desacelerando um pouquinho.
-    if (force || ad > 6 || (ad > 2 && agora - ultimoSalto > 10000)) { video.currentTime = alvo; ultimoSalto = agora; video.playbackRate = 1; }
-    else if (ad > 0.7) video.playbackRate = desvio > 0 ? 0.94 : 1.06;
-    else if (video.playbackRate !== 1) video.playbackRate = 1;
+    // Pausou: o convidado pausa onde está (sem pular); só vai ao ponto se estiver muito longe.
+    if (!TVRoom.exp.playing && ad <= 10 && modo !== 'sync') { if (!video.paused) video.pause(); if (video.playbackRate !== 1) video.playbackRate = 1; return; }
+    // Prioridade é rodar liso: pular o vídeo só quando manda a sala (seek), no Sincronizar ou se estiver MUITO fora (> 8 s).
+    if (modo || (ad > 8 && agora - ultimoSalto > 15000)) { video.currentTime = alvo; ultimoSalto = agora; video.playbackRate = 1; }
+    else if (ad > 1.2) video.playbackRate = desvio > 0 ? 0.95 : 1.05;   // acerta devagarinho, sem cortar áudio
+    else if (ad < 0.5 && video.playbackRate !== 1) video.playbackRate = 1;
     if (TVRoom.exp.playing && video.paused) {
       video.play().then(() => $('p-unlock').classList.add('hidden')).catch((e) => { if (e && e.name === 'NotAllowedError') $('p-unlock').classList.remove('hidden'); });
     } else if (!TVRoom.exp.playing && !video.paused) video.pause();
   }
 
-  P.onSync = (action) => { if (follow()) applyExpected(action !== 'tick'); };
+  P.onSync = (action) => { if (follow()) applyExpected(action === 'seek'); };
   P.state = () => st;
   window.TVPlayer = P;
 })();

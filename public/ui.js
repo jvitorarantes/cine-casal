@@ -311,7 +311,7 @@
       try {
         await TVRoom.connect(n, c, criar, nomeSala.value.trim(), privada.checked);
         if (aba === 'juntos') render('juntos');
-        if (!TVRoom.host && TVRoom.content) TVPlayer.openContent(TVRoom.content, TVRoom.expectedTime());
+        if (!TVRoom.host && TVRoom.content) TVPlayer.openContent(TVRoom.content, TVRoom.guestTime());
         atualizarEspera();
       } catch (e) { erro.textContent = e.message; btn.disabled = false; }
     };
@@ -362,7 +362,7 @@
     if (c) atual = c.k === 'live' ? 'Canal: ' + c.name : c.k === 'url' ? 'Vídeo por link' : c.title + (c.episode > 0 ? '  ·  T' + c.season + ' E' + c.episode : '');
     const quem = (TVRoom.members || []).map((m) => (m.isHost ? '🎬 ' : '💗 ') + m.name).join('   ') || '—';
     const btns = h('div', { class: 'btns' });
-    if (c) btns.append(h('button', { class: 'btn primary', text: '▶ Abrir o vídeo da sala', onclick: () => TVPlayer.openContent(c, TVRoom.expectedTime()) }));
+    if (c) btns.append(h('button', { class: 'btn primary', text: '▶ Abrir o vídeo da sala', onclick: () => TVPlayer.openContent(c, TVRoom.guestTime()) }));
     btns.append(
       h('button', { class: 'btn', text: 'Copiar link da sala', async onclick() {
         const link = location.origin + location.pathname + '?sala=' + encodeURIComponent(TVRoom.code);
@@ -422,10 +422,19 @@
   }
 
   // ------------------------------------------------------------- eventos da sala
+  // Rede de segurança: se o convidado perdeu o aviso do que está passando (conexão lenta, servidor acordando), abre sozinho.
+  setInterval(() => {
+    if (!TVRoom.active || TVRoom.host || !TVRoom.content || TVPlayer.isOpen()) return;
+    if (TVRoom.keyOf(TVRoom.content) === TVRoom.lastKey) return;
+    TVPlayer.openContent(TVRoom.content, TVRoom.guestTime());
+    if (aba === 'juntos') render('juntos');
+    atualizarEspera();
+  }, 2500);
+
   TVRoom.on = {
     content(c) {
       if (TVRoom.host || TVRoom.keyOf(c) === TVRoom.lastKey) return;
-      TVPlayer.openContent(c, TVRoom.expectedTime());
+      TVPlayer.openContent(c, TVRoom.guestTime());
       if (aba === 'juntos') render('juntos');
       atualizarEspera();
     },
