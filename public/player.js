@@ -25,6 +25,7 @@
     if (!keep) hideTimer = setTimeout(() => {
       if (!$('p-warn').classList.contains('hidden') || (video && video.paused)) return;
       BARRAS.forEach((i) => $(i).classList.add('off'));
+      $('p-menu').classList.add('hidden'); $('reacts').classList.add('hidden');
     }, 3500);
   }
 
@@ -95,8 +96,10 @@
     $('p-ver').onclick = trocarVersao;
     $('p-prev').onclick = () => zap(-1);
     $('p-next').onclick = () => zap(1);
-    $('p-heart').onclick = () => TVRoom.heart();
-    $('p-react').onclick = () => $('reacts').classList.toggle('hidden');
+    $('p-more').onclick = (e) => { e.stopPropagation(); $('p-menu').classList.toggle('hidden'); $('reacts').classList.add('hidden'); };
+    $('p-menu').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id !== 'p-react') $('p-menu').classList.add('hidden'); });
+    document.addEventListener('click', (e) => { if (!e.target.closest('#p-menu,#p-more,#reacts')) { $('p-menu').classList.add('hidden'); $('reacts').classList.add('hidden'); } });
+    $('p-react').onclick = () => { $('p-menu').classList.add('hidden'); $('reacts').classList.toggle('hidden'); };
     $('p-invite').onclick = () => P.hooks.convidar && P.hooks.convidar();
     $('p-voice').onclick = () => P.hooks.voz && P.hooks.voz();
     $('p-vmute').onclick = () => TVVoice.alternarMudo();
@@ -176,11 +179,10 @@
     $('p-prev').classList.toggle('hidden', st.kind !== 'live' || guest);
     $('p-next').classList.toggle('hidden', st.kind !== 'live' || guest);
     $('p-ver').classList.toggle('hidden', st.kind !== 'vod');
-    $('p-heart').classList.toggle('hidden', !room());
     $('p-chat').classList.toggle('hidden', !room());
     ['p-react', 'p-invite'].forEach((i) => $(i).classList.toggle('hidden', !room()));
     $('p-voice').classList.toggle('hidden', !room() || !TVVoice.suportado());
-    $('reacts').classList.add('hidden');
+    $('reacts').classList.add('hidden'); $('p-menu').classList.add('hidden');
     atualizarVersaoBtn();
     showBars(false);
     clearInterval(tickTimer);
