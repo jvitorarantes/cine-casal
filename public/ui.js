@@ -453,7 +453,7 @@
       h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); render('juntos'); atualizarEspera(); } }));
     const reacoes = h('div', { class: 'reacoes' }, ...REACOES.map((e) => h('button', { class: 'pbtn', text: e, onclick: () => TVRoom.react(e) })));
     const naVoz = (TVRoom.members || []).filter((m) => m.voice).map((m) => m.name);
-    const maisOpc = h('details', { class: 'mais' }, h('summary', { text: 'Mais' }), reacoes,
+    const maisOpc = h('details', { class: 'mais' }, h('summary', { text: 'Mais' }),
       h('div', { class: 'btns' },
         h('button', { class: 'btn', text: '💌 Mensagem', onclick: cartinha }),
         TVRoom.host ? h('button', { class: 'btn danger', text: '🗑 Apagar sala', async onclick() {
@@ -467,7 +467,7 @@
       TVRoom.connected ? null : h('p', { class: 'err', text: 'Conexão perdida… tentando voltar.' }),
       h('p', { class: 'strong', text: 'Na sala: ' + quem }),
       naVoz.length ? h('p', { class: 'msg left', text: '🎙 Na chamada de voz: ' + naVoz.join(', ') + (TVVoice.on ? '' : ' — use fone de ouvido para não dar eco.') }) : null,
-      h('p', { text: 'Passando agora: ' + atual }), btns, maisOpc);
+      h('p', { text: 'Passando agora: ' + atual }), reacoes, btns, maisOpc);
   }
 
   function cartinha() {

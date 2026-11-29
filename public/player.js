@@ -98,7 +98,7 @@
     $('p-next').onclick = () => zap(1);
     $('p-more').onclick = (e) => { e.stopPropagation(); $('p-menu').classList.toggle('hidden'); $('reacts').classList.add('hidden'); };
     $('p-menu').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && b.id !== 'p-react') $('p-menu').classList.add('hidden'); });
-    document.addEventListener('click', (e) => { if (!e.target.closest('#p-menu,#p-more,#reacts')) { $('p-menu').classList.add('hidden'); $('reacts').classList.add('hidden'); } });
+    document.addEventListener('click', (e) => { if (!e.target.closest('#p-menu,#p-more,#p-react,#reacts')) { $('p-menu').classList.add('hidden'); $('reacts').classList.add('hidden'); } });
     $('p-react').onclick = () => { $('p-menu').classList.add('hidden'); $('reacts').classList.toggle('hidden'); };
     $('p-invite').onclick = () => P.hooks.convidar && P.hooks.convidar();
     $('p-voice').onclick = () => P.hooks.voz && P.hooks.voz();
