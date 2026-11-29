@@ -105,7 +105,7 @@
   });
 
   function desenhar(e) {
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); document.body.scrollTop = 0;   // (em pé, o corpo da página é que rola)
     ({ inicio: telaInicio, lista: telaLista, serie: telaSerie })[e.view](e.dados);
   }
 
@@ -247,7 +247,7 @@
   function fecharPlayer(vindoDoBotaoVoltar) {
     if ($('player').classList.contains('hidden')) return;
     destruirHls(); video.pause(); video.removeAttribute('src'); video.load();
-    $('player').classList.add('hidden'); document.body.style.overflow = ''; atual = null;
+    $('player').classList.add('hidden'); document.body.style.overflow = ''; atual = null; if (window.__ajustarTela) window.__ajustarTela();
     if (!vindoDoBotaoVoltar && window.history.state && window.history.state.view === 'player') history.back();
   }
   const destruirHls = () => { if (hls) { hls.destroy(); hls = null; } };

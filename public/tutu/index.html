@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Tutu TV</title>
   <meta name="theme-color" content="#7b5cff">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -10,12 +10,34 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Tutu TV">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta property="og:title" content="Tutu TV">
   <meta property="og:description" content="Desenhos, filmes e séries para crianças.">
   <meta property="og:image" content="icon-512.png">
   <link rel="preconnect" href="https://filmes-saimo.pages.dev" crossorigin>
   <link rel="preconnect" href="https://canais-saimo.pages.dev" crossorigin>
   <link rel="stylesheet" href="tutu.css">
+  <!-- Sempre deitado: no celular em pé a tela já aparece girada (o iPhone não deixa o site travar a orientação) -->
+  <script>
+    (function () {
+      var raiz = document.documentElement;
+      function ajustar() {
+        var iw = window.innerWidth, ih = window.innerHeight;
+        var celular = window.matchMedia('(pointer:coarse)').matches && Math.min(iw, ih) <= 600;
+        var gira = celular && ih > iw;                       // celular em pé
+        raiz.classList.toggle('rot', gira);
+        raiz.style.setProperty('--W', (gira ? ih : iw) + 'px');   // tamanho da tela "deitada" que o app enxerga
+        raiz.style.setProperty('--H', (gira ? iw : ih) + 'px');
+        raiz.style.setProperty('--IW', iw + 'px');
+      }
+      window.__ajustarTela = ajustar;
+      ajustar();
+      window.addEventListener('resize', ajustar);
+      window.addEventListener('orientationchange', function () { setTimeout(ajustar, 120); });
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', ajustar);
+    })();
+  </script>
 </head>
 <body>
   <main id="tela"></main>
@@ -40,8 +62,6 @@
     <button id="o-cancelar" class="botao verm">✖ Cancelar</button>
   </div>
 
-  <!-- Só deitado: no celular em pé pede para girar -->
-  <div id="gire"><div class="gire-icone">📱</div><div class="gire-texto">Deite o celular<br>para assistir! 🔄</div></div>
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <script src="../data.js"></script>
