@@ -58,3 +58,27 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; }
 
 .pais { align-self:center; color:#fff; opacity:.8; font-size:15px; font-weight:700; text-decoration:none; padding:8px 16px; border-radius:20px; background:#ffffff26; margin-top:6px; }
 .pais:hover, .pais:focus-visible { opacity:1; background:#ffffff40; }
+
+/* ---- tela "ouvindo" ---- */
+#ouvindo { position:fixed; inset:0; z-index:90; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:20px; text-align:center; background:linear-gradient(135deg,#3b2a9ef2,#ff7aa2f2); }
+#ouvindo.hidden { display:none !important; }
+#ouvindo .palco { position:relative; width:min(46vmin, 220px); height:min(46vmin, 220px); display:flex; align-items:center; justify-content:center; margin-bottom:10px; }
+#ouvindo .bola { position:relative; z-index:2; width:100%; height:100%; border-radius:50%; background:var(--azul); display:flex; align-items:center; justify-content:center; font-size:min(24vmin, 110px); box-shadow:0 8px 0 #0003; transform:scale(var(--nivel, 1)); transition:transform .08s; }
+#ouvindo .halo { position:absolute; inset:-14%; border-radius:50%; background:#ffffff40; animation:respira 1.4s ease-in-out infinite; }
+#ouvindo .halo.h2 { inset:-30%; background:#ffffff22; animation-delay:.35s; }
+#ouvindo.fala .halo { animation-duration:.7s; }
+@keyframes respira { 0%,100% { transform:scale(.88); opacity:.9; } 50% { transform:scale(1.12); opacity:.45; } }
+#o-status { font-size:clamp(26px, 6vw, 40px); font-weight:900; text-shadow:0 3px 5px #0005; }
+#o-frase { font-size:clamp(22px, 5vw, 34px); font-weight:700; opacity:.95; min-height:1.3em; max-width:92vw; text-shadow:0 2px 4px #0004; }
+
+/* ---- celular em pé: pede para deitar ---- */
+#gire { display:none; position:fixed; inset:0; z-index:200; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:linear-gradient(135deg,#7b5cff,#ff7aa2,#ffb347); text-align:center; }
+.gire-icone { font-size:96px; animation:gira 1.8s ease-in-out infinite; }
+.gire-texto { font-size:32px; font-weight:900; text-shadow:0 3px 5px #0004; line-height:1.2; }
+@keyframes gira { 0%,35% { transform:rotate(0); } 65%,100% { transform:rotate(-90deg); } }
+@media (orientation:portrait) and (max-width:820px) { #gire { display:flex; } }
+
+/* ---- logo do canal com substituto ---- */
+.logo-box { position:relative; width:100%; aspect-ratio:4/3; border-radius:18px; background:#f6f2ff; overflow:hidden; display:flex; align-items:center; justify-content:center; }
+.logo-box .ph { width:48%; aspect-ratio:1; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:clamp(22px, 5vw, 38px); font-weight:900; color:#fff; text-shadow:0 2px 3px #0004; }
+.logo-box img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; padding:12px; background:transparent; }

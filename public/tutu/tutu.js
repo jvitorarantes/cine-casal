@@ -111,15 +111,37 @@
 
   // ---- fala (Web Speech API: Chrome, Edge e Safari)
   const Fala = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let escutando = null;
+  function fecharOuvindo() { $('ouvindo').classList.add('hidden'); $('ouvindo').classList.remove('fala'); if (escutando) { try { escutando.abort(); } catch (e) { /* já parou */ } escutando = null; } }
   function ouvir() {
     if (!Fala) return;
     const r = new Fala();
-    r.lang = 'pt-BR'; r.interimResults = false; r.maxAlternatives = 3;
-    aviso('🎤 Pode falar o nome do desenho!');
-    r.onresult = (ev) => { const q = ev.results[0][0].transcript.trim(); if (q) ir('lista', { tipo: 'busca', q }, window.history.state && window.history.state.view === 'lista' && window.history.state.dados.tipo === 'busca'); };
-    r.onerror = (ev) => aviso(ev.error === 'not-allowed' ? 'Permita o microfone para falar 🎤' : 'Não ouvi nada 😢 Tente de novo!');
+    r.lang = 'pt-BR'; r.interimResults = true; r.maxAlternatives = 3;
+    const tela = $('ouvindo'), st = $('o-status'), fr = $('o-frase');
+    st.textContent = 'Já pode falar! 🎤'; fr.textContent = 'Diga o nome do desenho…'; tela.classList.remove('fala'); tela.classList.remove('hidden');
+    let resposta = false;
+    const terminar = (msg) => { st.textContent = msg; fr.textContent = 'Toque no 🎤 e tente de novo!'; setTimeout(() => { if (escutando === r) fecharOuvindo(); }, 1800); };
+    r.onstart = () => { st.textContent = 'Já pode falar! 🎤'; };
+    r.onaudiostart = () => { st.textContent = 'Já pode falar! 🎤'; };
+    r.onspeechstart = () => { st.textContent = 'Estou te ouvindo 👂'; tela.classList.add('fala'); };
+    r.onspeechend = () => { st.textContent = 'Pensando… 🤔'; tela.classList.remove('fala'); };
+    r.onresult = (ev) => {
+      let texto = '', final = false;
+      for (let i = ev.resultIndex || 0; i < ev.results.length; i++) { texto = ev.results[i][0].transcript; if (ev.results[i].isFinal) final = true; }
+      if (texto) fr.textContent = '“' + texto.trim() + '”';
+      if (final && texto.trim()) {
+        resposta = true; const q = texto.trim(); fecharOuvindo();
+        const jaBusca = window.history.state && window.history.state.view === 'lista' && window.history.state.dados.tipo === 'busca';
+        ir('lista', { tipo: 'busca', q }, jaBusca);
+      }
+    };
+    r.onerror = (ev) => { if (resposta) return; resposta = true; terminar(ev.error === 'not-allowed' || ev.error === 'service-not-allowed' ? 'Libere o microfone 🎤' : ev.error === 'no-speech' ? 'Não ouvi nada 😢' : 'Ops! Não consegui ouvir 😢'); };
+    r.onend = () => { if (!resposta && escutando === r) { resposta = true; terminar('Não ouvi nada 😢'); } };
+    escutando = r;
     try { r.start(); } catch (x) { /* já está ouvindo */ }
   }
+  $('o-cancelar').onclick = fecharOuvindo;
+
   const botaoMic = (cls) => (Fala ? h('button', { class: 'botao azul ' + (cls || ''), text: '🎤', title: 'Falar o nome', onclick: ouvir }) : null);
 
   function telaInicio() {
@@ -161,11 +183,27 @@
     tela.append(sent); mais(); obs.observe(sent);
   }
 
+  // "Cartoon Network" → CN; "Gloob" → Gl; "24H Pica Pau" → PP
+  function iniciais(nome) {
+    const n = String(nome || '').replace(/^24h\s*/i, '').replace(/[^\p{L}\p{N} ]/gu, ' ').trim(), p = n.split(/\s+/);
+    if (!n) return 'TV';
+    if (p.length >= 2) return (p[0][0] + p[1][0]).toUpperCase();
+    return n.length >= 2 ? n[0].toUpperCase() + n[1].toLowerCase() : n.toUpperCase();
+  }
+  // Logo do canal com substituto (bolinha colorida com as iniciais) que some quando a imagem carrega
+  function logoCanal(c, i) {
+    const ph = h('span', { class: 'ph', style: 'background:' + CORES[(i + 3) % CORES.length], text: iniciais(c.name) });
+    const img = h('img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+    img.onload = () => { if (img.naturalWidth > 1) ph.style.display = 'none'; };
+    img.onerror = () => img.remove();
+    if (c.logo) img.src = c.logo;
+    return h('div', { class: 'logo-box' }, ph, img);
+  }
+
   function cartao(x, i) {
     const cor = CORES[i % CORES.length];
     if (x.tipo === 'canal') {
-      return h('button', { class: 'cartao', style: 'background:' + cor, onclick: () => tocarCanal(x.c) },
-        h('img', { class: 'logo', src: x.c.logo || '', alt: '', loading: 'lazy', onerror() { this.style.visibility = 'hidden'; } }), h('span', { class: 'nome', text: '📺 ' + x.c.name }));
+      return h('button', { class: 'cartao', style: 'background:' + cor, onclick: () => tocarCanal(x.c) }, logoCanal(x.c, i), h('span', { class: 'nome', text: '📺 ' + x.c.name }));
     }
     const v = x.v;
     return h('button', { class: 'cartao', style: 'background:' + cor, onclick: () => (v.series ? ir('serie', { v }) : tocarFilme(v)) },
@@ -279,6 +317,9 @@
     if (ns != null) return tocarEpisodio(v, ns, eps.get(ns)[0]);
     fecharPlayer(false);
   }
+
+  // Sempre deitado: o app instalado já nasce deitado (manifest); no navegador tenta travar no primeiro toque.
+  document.addEventListener('click', () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* sem suporte */ } }, { once: true });
 
   window.Tutu = { kids, canais, buscar };   // usado nos testes
   history.replaceState({ view: 'inicio', dados: {} }, '');
