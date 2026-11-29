@@ -101,8 +101,6 @@
     document.addEventListener('click', (e) => { if (!e.target.closest('#p-menu,#p-more,#p-react,#reacts')) { $('p-menu').classList.add('hidden'); $('reacts').classList.add('hidden'); } });
     $('p-react').onclick = () => { $('p-menu').classList.add('hidden'); $('reacts').classList.toggle('hidden'); };
     $('p-invite').onclick = () => P.hooks.convidar && P.hooks.convidar();
-    $('p-voice').onclick = () => P.hooks.voz && P.hooks.voz();
-    $('p-vmute').onclick = () => TVVoice.alternarMudo();
     $('reacts').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { TVRoom.react(b.textContent); $('reacts').classList.add('hidden'); } });
     $('p-chat').onclick = () => (P.hooks.chat ? P.hooks.chat() : P.hooks.cartinha && P.hooks.cartinha());
     $('p-fs').onclick = tela;
@@ -181,7 +179,6 @@
     $('p-ver').classList.toggle('hidden', st.kind !== 'vod');
     $('p-chat').classList.toggle('hidden', !room());
     ['p-react', 'p-invite'].forEach((i) => $(i).classList.toggle('hidden', !room()));
-    $('p-voice').classList.toggle('hidden', !room() || !TVVoice.suportado());
     $('reacts').classList.add('hidden'); $('p-menu').classList.add('hidden');
     atualizarVersaoBtn();
     showBars(false);
