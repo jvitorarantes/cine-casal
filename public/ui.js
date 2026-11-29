@@ -366,6 +366,7 @@
     const codigo = h('input', { placeholder: 'Código da sala (opcional ao criar)', value: param.toUpperCase(), maxlength: '20' });
     const erro = h('p', { class: 'err' });
     const nomeSala = h('input', { placeholder: 'Nome da sala (obrigatório, ex.: Noite de filme)', maxlength: '40' });
+    const senha = h('input', { placeholder: 'Senha da sala (opcional — vazia deixa a sala aberta)', maxlength: '40', autocomplete: 'off' });
     const privada = h('input', { type: 'checkbox', id: 'sala-privada' });
     const ir = async (criar, btn, codigoForcado) => {
       const n = nome.value.trim(), c = (codigoForcado || codigo.value).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
@@ -376,25 +377,41 @@
       if (criar) { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* sem notificação */ } }
       btn.disabled = true; erro.textContent = 'Conectando… (se o servidor estiver dormindo, pode levar até 1 minuto)';
       try {
-        await TVRoom.connect(n, c, criar, nomeSala.value.trim(), privada.checked);
+        await TVRoom.connect(n, c, criar, nomeSala.value.trim(), privada.checked, senha.value);
         if (aba === 'juntos') render('juntos');
         if (!TVRoom.host && TVRoom.content) TVPlayer.openContent(TVRoom.content, TVRoom.guestTime());
         atualizarEspera();
-      } catch (e) { erro.textContent = e.message; btn.disabled = false; }
+      } catch (e) { erro.textContent = e.message; btn.disabled = false; if (e.senha) senha.focus(); }
     };
     const criar = h('button', { class: 'btn primary', text: 'Criar sala', onclick() { ir(true, this); } });
     const entrar = h('button', { class: 'btn', text: 'Entrar na sala', onclick() { ir(false, this); } });
     return h('div', { class: 'juntos' },
       h('h2', { text: 'Assistir juntos' }),
-      h('p', { class: 'msg left', text: 'Dê um nome à sala e crie: o código é gerado sozinho (ou escolha o seu). Mande o código ou o link para quem vai assistir.' }),
-      nomeSala, nome, codigo,
+      h('p', { class: 'msg left', text: 'Dê um nome à sala e crie: o código é gerado sozinho. Sem senha, a sala fica aberta; com senha, só entra quem souber.' }),
+      nomeSala, nome, codigo, senha,
       h('details', { class: 'mais' }, h('summary', { text: 'Opções da sala' }), h('label', { class: 'check' }, privada, ' Sala privada (não aparece na lista)')),
       h('div', { class: 'btns' }, criar, entrar), erro,
-      salasAtivas((cod, btn) => { codigo.value = cod; ir(false, btn, cod); }));
+      salasAtivas((cod, btn, trancada) => {
+        codigo.value = cod;
+        if (!trancada || senha.value.trim()) { ir(false, btn, cod); return; }
+        pedirSenha(cod, (v) => { senha.value = v; ir(false, btn, cod); });
+      }));
   }
 
   // Lista de salas que estão abertas agora: um clique entra (precisa do seu nome preenchido).
   let salasTimer = null;
+  // Janela para digitar a senha de uma sala trancada 🔒
+  function pedirSenha(codigo, depois) {
+    const m = $('modal'), box = $('modal-box');
+    box.innerHTML = '';
+    const t = h('input', { placeholder: 'Senha da sala', maxlength: '40', autocomplete: 'off' });
+    const ok = () => { const v = t.value.trim(); if (!v) { t.focus(); return; } fecharModal(); depois(v); };
+    t.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+    box.append(h('h3', { text: '🔒 Sala com senha' }), t, h('div', { class: 'btns' },
+      h('button', { class: 'btn primary', text: 'Entrar', onclick: ok }), h('button', { class: 'btn ghost', text: 'Cancelar', onclick: fecharModal })));
+    m.classList.remove('hidden', 'wide'); t.focus();
+  }
+
   function salasAtivas(entrarEm) {
     const box = h('div', { class: 'salas' });
     const cab = h('div', { class: 'salas-cab' }, h('h3', { text: 'Salas ativas agora' }), h('button', { class: 'btn small', text: '↻ Atualizar', onclick: () => carregar() }));
@@ -407,10 +424,10 @@
         if (!lista.length) { corpo.append(h('p', { class: 'msg', text: 'Nenhuma sala aberta agora.\nCrie uma e chame alguém!' })); return; }
         lista.forEach((s) => {
           const b = h('button', { class: 'sala' },
-            h('span', { class: 'sala-nome', text: '🎬 ' + (s.name || 'Sala ' + s.code) }),
+            h('span', { class: 'sala-nome', text: (s.locked ? '🔒 ' : '🎬 ') + (s.name || 'Sala ' + s.code) }),
             h('span', { class: 'sala-info', text: (s.host ? 'de ' + s.host + '  ·  ' : '') + s.members + (s.members === 1 ? ' pessoa' : ' pessoas') + '  ·  código ' + s.code }),
             h('span', { class: 'sala-passando', text: s.playing ? '▶ ' + s.playing : '🍿 Aguardando começar' }));
-          b.onclick = () => entrarEm(s.code, b);
+          b.onclick = () => entrarEm(s.code, b, !!s.locked);
           corpo.append(b);
         });
       } catch (e) { corpo.innerHTML = ''; corpo.append(h('p', { class: 'msg', text: 'Não consegui carregar as salas agora.' })); }
