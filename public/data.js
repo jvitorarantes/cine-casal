@@ -404,6 +404,6 @@
 
   window.TVData = {
     CATS, CAT_NOMES, isHttps, loadChannels, loadIndex, loadFiltros, rows, filtrar, buscar, normalizar,
-    blocoSerie, episodios, resolverFilme, resolverEpisodio, limparCache,
+    blocoSerie, episodios, resolverFilme, resolverEpisodio, limparCache, get, FILMES, CANAIS,
   };
 })();
