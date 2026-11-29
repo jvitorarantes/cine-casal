@@ -51,22 +51,6 @@
     try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification('Cine Casal', { body: nome + ' entrou na sala 💞', icon: 'icon-512.png' }); } catch (e) { /* sem notificação */ }
   }
 
-  // chamada de voz
-  function alternarVoz() {
-    if (TVVoice.on) { TVVoice.desligar(); return; }
-    TVVoice.ligar().catch((e) => toast(e && e.name === 'NotAllowedError' ? 'Permita o microfone no navegador para falar com a sala 🎙' : (e.message || 'Não consegui ligar a voz.')));
-  }
-  function atualizarVoz() {
-    $('p-voice').textContent = TVVoice.on ? '📞 Sair da voz' : '🎙 Falar com a sala';
-    $('p-voice').classList.toggle('on', TVVoice.on);
-    $('p-vmute').classList.toggle('hidden', !TVVoice.on || !TVRoom.active);
-    $('p-vmute').textContent = TVVoice.mudo ? '🎙 Ligar meu microfone' : '🔇 Silenciar';
-    $('p-vmute').title = TVVoice.mudo ? 'Ligar meu microfone' : 'Silenciar meu microfone';
-    if (aba === 'juntos' && !TVPlayer.isOpen()) render('juntos');
-    atualizarEspera();
-  }
-  TVVoice.onChange = atualizarVoz;
-
   // retomar de onde pararam (guardado neste aparelho, por código de sala)
   const chaveRetomar = () => 'tvweb_resume_' + (TVRoom.code || '');
   function guardarRetomar(c, t) {
@@ -379,15 +363,16 @@
   function entradaView() {
     const nome = h('input', { placeholder: 'Seu nome', value: S.get('tvweb_name', '') || (localStorage.getItem('tvweb_name') || ''), maxlength: '20', autocomplete: 'nickname' });
     const param = new URLSearchParams(location.search).get('sala') || '';
-    const codigo = h('input', { placeholder: 'Código da sala (ex.: AMOR)', value: param.toUpperCase(), maxlength: '20' });
+    const codigo = h('input', { placeholder: 'Código da sala (opcional ao criar)', value: param.toUpperCase(), maxlength: '20' });
     const erro = h('p', { class: 'err' });
-    const nomeSala = h('input', { placeholder: 'Nome da sala (opcional, ex.: Noite de filme)', maxlength: '40' });
+    const nomeSala = h('input', { placeholder: 'Nome da sala (obrigatório, ex.: Noite de filme)', maxlength: '40' });
     const privada = h('input', { type: 'checkbox', id: 'sala-privada' });
     const ir = async (criar, btn, codigoForcado) => {
       const n = nome.value.trim(), c = (codigoForcado || codigo.value).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
       erro.textContent = '';
+      if (criar && !nomeSala.value.trim()) { erro.textContent = 'Dê um nome para a sala.'; nomeSala.focus(); return; }
       if (!n) { erro.textContent = 'Digite seu nome para entrar.'; nome.focus(); return; }
-      if (!c) { erro.textContent = 'Digite o código da sala.'; return; }
+      if (!c && !criar) { erro.textContent = 'Para entrar, digite o código da sala (ou clique numa sala da lista).'; codigo.focus(); return; }
       if (criar) { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* sem notificação */ } }
       btn.disabled = true; erro.textContent = 'Conectando… (se o servidor estiver dormindo, pode levar até 1 minuto)';
       try {
@@ -401,9 +386,9 @@
     const entrar = h('button', { class: 'btn', text: 'Entrar na sala', onclick() { ir(false, this); } });
     return h('div', { class: 'juntos' },
       h('h2', { text: 'Assistir juntos' }),
-      h('p', { class: 'msg left', text: 'Crie uma sala e mande o código ou o link. Quem cria escolhe o que passa; todos assistem em sincronia.' }),
-      nome, codigo,
-      h('details', { class: 'mais' }, h('summary', { text: 'Opções da sala' }), nomeSala, h('label', { class: 'check' }, privada, ' Sala privada (não aparece na lista)')),
+      h('p', { class: 'msg left', text: 'Dê um nome à sala e crie: o código é gerado sozinho (ou escolha o seu). Mande o código ou o link para quem vai assistir.' }),
+      nomeSala, nome, codigo,
+      h('details', { class: 'mais' }, h('summary', { text: 'Opções da sala' }), h('label', { class: 'check' }, privada, ' Sala privada (não aparece na lista)')),
       h('div', { class: 'btns' }, criar, entrar), erro,
       salasAtivas((cod, btn) => { codigo.value = cod; ir(false, btn, cod); }));
   }
@@ -448,11 +433,8 @@
     if (c) btns.append(h('button', { class: 'btn primary', text: '▶ Abrir o vídeo da sala', onclick: () => TVPlayer.openContent(c, TVRoom.guestTime()) }));
     btns.append(
       h('button', { class: 'btn', text: '📲 Convidar', onclick: convidar }),
-      TVVoice.suportado() ? h('button', { class: 'btn' + (TVVoice.on ? ' on' : ''), text: TVVoice.on ? '📞 Sair da voz' : '🎙 Falar com a sala', onclick: alternarVoz }) : null,
-      TVVoice.on ? h('button', { class: 'btn', text: TVVoice.mudo ? '🎙 Ligar microfone' : '🔇 Silenciar', onclick: () => TVVoice.alternarMudo() }) : null,
       h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); render('juntos'); atualizarEspera(); } }));
     const reacoes = h('div', { class: 'reacoes' }, ...REACOES.map((e) => h('button', { class: 'pbtn', text: e, onclick: () => TVRoom.react(e) })));
-    const naVoz = (TVRoom.members || []).filter((m) => m.voice).map((m) => m.name);
     const maisOpc = h('details', { class: 'mais' }, h('summary', { text: 'Mais' }),
       h('div', { class: 'btns' },
         h('button', { class: 'btn', text: '💌 Mensagem', onclick: cartinha }),
@@ -466,7 +448,6 @@
       h('p', { class: 'msg left', text: TVRoom.host ? '🎬 Você controla o filme. Escolha qualquer filme, série ou canal nas outras abas: os outros abrem junto.' : '🍿 Quem criou a sala controla o filme. Quando escolher algo, abre aqui sozinho.' }),
       TVRoom.connected ? null : h('p', { class: 'err', text: 'Conexão perdida… tentando voltar.' }),
       h('p', { class: 'strong', text: 'Na sala: ' + quem }),
-      naVoz.length ? h('p', { class: 'msg left', text: '🎙 Na chamada de voz: ' + naVoz.join(', ') + (TVVoice.on ? '' : ' — use fone de ouvido para não dar eco.') }) : null,
       h('p', { text: 'Passando agora: ' + atual }), reacoes, btns, maisOpc);
   }
 
@@ -576,9 +557,7 @@
       h('div', { class: 'btns' },
         h('button', { class: 'btn', text: '📲 Convidar', onclick: convidar }),
         h('button', { class: 'btn', text: '💌 Mensagem', onclick: cartinha }),
-        TVVoice.suportado() ? h('button', { class: 'btn' + (TVVoice.on ? ' on' : ''), text: TVVoice.on ? '📞 Sair da voz' : '🎙 Falar com a sala', onclick: alternarVoz }) : null,
-        TVVoice.on ? h('button', { class: 'btn', text: TVVoice.mudo ? '🎙 Ligar microfone' : '🔇 Silenciar', onclick: () => TVVoice.alternarMudo() }) : null,
-        h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); atualizarEspera(); render('juntos'); } }))));
+            h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); atualizarEspera(); render('juntos'); } }))));
   }
 
   // ------------------------------------------------------------- eventos da sala
@@ -616,7 +595,6 @@
     heart(n) { floatHeart(n); },
     react(n, e) { floatHeart(n, e); },
     entrou(n) { if (TVRoom.host) avisoDeEntrada(n); },
-    voice() { atualizarVoz(); },
     system(t) { toast(t); },
     connection(ok) { if (!ok) toast('Conexão perdida… tentando voltar 💫'); atualizarEspera(); },
   };
@@ -628,7 +606,6 @@
     setVersao: (v) => S.set('tvweb_versao', v),
     cartinha,
     convidar,
-    voz: alternarVoz,
     guardarRetomar,
     chat: () => Chat.alternar(),
     onClose() { Chat.fechar(); if (aba === 'vod' || aba === 'hist' || aba === 'juntos') render(aba); atualizarEspera(); },

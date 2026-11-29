@@ -115,11 +115,19 @@ function currentTime(state) {
   return state.time + (Date.now() - state.updatedAt) / 1000;
 }
 
+const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sem 0/O/1/I para não confundir
+function gerarCodigo() {
+  for (;;) {
+    let c = '';
+    for (let i = 0; i < 5; i++) c += ALFABETO[crypto.randomInt(ALFABETO.length)];
+    if (!rooms.has(c)) return c;
+  }
+}
+
 function snapshot(room) {
   return {
     code: room.code,
     title: room.title || '',
-    callId: (room.callId = room.callId || require('crypto').randomBytes(6).toString('hex')),
     videoUrl: room.videoUrl,
     // Salas do app de TV compartilham "conteúdo" (título/episódio ou canal); salas do site, só o link do vídeo.
     content: room.content || (room.videoUrl ? { k: 'url', url: room.videoUrl } : null),
@@ -128,7 +136,7 @@ function snapshot(room) {
   };
 }
 
-const membrosPublicos = (room) => [...room.members.entries()].map(([id, m]) => ({ id, name: m.name, isHost: m.isHost, voice: !!(room.voice && room.voice.has(id)) }));
+const membrosPublicos = (room) => [...room.members.values()].map((m) => ({ name: m.name, isHost: m.isHost }));
 
 function broadcastMembers(room) {
   io.to(room.code).emit('members', membrosPublicos(room));
@@ -139,8 +147,10 @@ io.on('connection', (socket) => {
 
   socket.on('join', (payload, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
-    const code = normalizeCode(payload && payload.code);
+    let code = normalizeCode(payload && payload.code);
     let name = cleanName(payload && payload.name);
+    // App/site "Juntos": quem cria a sala não precisa inventar um código; se deixar vazio, o servidor gera um.
+    if (!code && payload && payload.app === 'tv' && payload.create) code = gerarCodigo();
     if (!code) return reply({ error: 'Digite um código de sala.' });
     if (!name) return reply({ error: 'Digite seu nome.' });
     if (joined) return reply({ error: 'Você já está em uma sala.' });
@@ -342,30 +352,11 @@ io.on('connection', (socket) => {
     io.to(room.code).emit('react', { name: member.name, emoji });
   });
 
-  // Chamada de voz: o servidor só aponta quem está na chamada e repassa os sinais (o áudio vai direto entre os aparelhos).
-  socket.on('voice', (on, ack) => {
-    const room = joined && rooms.get(joined);
-    const member = room && room.members.get(socket.id);
-    if (!member) return typeof ack === 'function' && ack({ error: 'Sem sala.' });
-    room.voice = room.voice || new Set();
-    const outros = [...room.voice].filter((id) => id !== socket.id && room.members.has(id));
-    if (on) room.voice.add(socket.id); else room.voice.delete(socket.id);
-    socket.to(room.code).emit('voice', { id: socket.id, name: member.name, on: !!on });
-    broadcastMembers(room);
-    if (typeof ack === 'function') ack({ ok: true, peers: on ? outros : [] });
-  });
-  socket.on('rtc', (msg) => {
-    const room = joined && rooms.get(joined);
-    if (!room || !msg || !room.members.has(socket.id) || !room.members.has(msg.to)) return;
-    io.to(msg.to).emit('rtc', { from: socket.id, data: msg.data });
-  });
-
   socket.on('disconnect', () => {
     const room = joined && rooms.get(joined);
     if (!room) return;
     const member = room.members.get(socket.id);
     room.members.delete(socket.id);
-    if (room.voice && room.voice.delete(socket.id)) socket.to(room.code).emit('voice', { id: socket.id, name: member && member.name, on: false });
     if (room.hostSocketId === socket.id) {
       room.hostSocketId = null;
       // Pausa quando o criador sai, para ninguém perder nada.
