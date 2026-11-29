@@ -1,8 +1,10 @@
+process.env.ROOM_TTL_MS = '700'; process.env.ROOM_SWEEP_MS = '150';
 const { server } = require('../server');
 const { io } = require('socket.io-client');
 const assert = require('assert');
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const emit = (s, ev, p) => new Promise(r => s.emit(ev, p, r));
+const emit0 = (s, ev) => new Promise(r => s.emit(ev, r)); // evento sem dados: só a confirmação
 const ok = (m) => console.log('OK  ', m);
 (async () => {
   await new Promise(r => server.listen(0, r));
@@ -115,6 +117,89 @@ const ok = (m) => console.log('OK  ', m);
     r = await emit(h3, 'join', { app: 'tv', name: 'Dono', code: 'REUSO2', hostToken: t2 });
     assert(r.ok && r.isHost && r.room.content.title === 'Em andamento'); ok('queda de rede: o criador volta com o token e a sessão continua');
     [a, b, e, g2, h3].forEach(x => x.disconnect());
+  }
+
+  // 13. Parar de passar (convidados voltam a esperar) e apagar a sala
+  {
+    const dono = mk(), v1 = mk(), v2 = mk(), v3 = mk();
+    await Promise.all([dono, v1, v2, v3].map(x => new Promise(r => x.on('connect', r))));
+    let r = await emit(dono, 'join', { app: 'tv', name: 'Dono', code: 'FIM1', create: true }); assert(r.ok); const tok = r.hostToken;
+    await emit(v1, 'join', { app: 'tv', name: 'Ana', code: 'FIM1' });
+    await emit(dono, 'set-content', { k: 'vod', title: 'Filme X' });
+    let p = new Promise(res => v1.once('stopped', res));
+    dono.emit('stop-content'); await p; ok('criador para de passar: o convidado recebe "stopped"');
+    r = await emit(v2, 'join', { app: 'tv', name: 'Bia', code: 'FIM1' });
+    assert(r.ok && r.room.content === null && !r.room.state.playing); ok('quem entra depois encontra a sala sem conteúdo (tela de espera)');
+    let vazou = false; dono.once('stopped', () => vazou = true); v1.emit('stop-content'); await wait(200); assert(!vazou);
+    r = await emit(v1, 'set-content', { k: 'live', name: 'X' }); assert(r.error); ok('convidado não consegue parar nem escolher');
+    await emit(dono, 'set-content', { k: 'live', name: 'Canal Z' });
+    let apagada1 = new Promise(res => v1.once('room-deleted', res)), apagada2 = new Promise(res => v2.once('room-deleted', res));
+    r = await emit0(v1, 'delete-room'); assert(r.error); ok('convidado não consegue apagar a sala');
+    r = await emit0(dono, 'delete-room'); assert(r.ok); await Promise.all([apagada1, apagada2]); ok('criador apaga a sala: todos os convidados são avisados');
+    r = await emit(v3, 'join', { app: 'tv', name: 'Caio', code: 'FIM1' }); assert(r.error && /não existe/.test(r.error)); ok('depois de apagada, a sala não existe mais');
+    const novo = mk(); await new Promise(x => novo.on('connect', x));
+    r = await emit(novo, 'join', { app: 'tv', name: 'Novo', code: 'FIM1', create: true }); assert(r.ok && r.room.content === null); ok('o código pode ser usado de novo, do zero');
+    novo.disconnect(); [dono, v1, v2, v3].forEach(x => x.disconnect());
+  }
+
+  // 14. Sala vazia é apagada sozinha (depois de um prazo curto)
+  {
+    const a = mk(); await new Promise(x => a.on('connect', x));
+    let r = await emit(a, 'join', { app: 'tv', name: 'Solo', code: 'SOLO1', create: true }); assert(r.ok); const tok = r.hostToken;
+    a.disconnect(); await wait(250);
+    const b = mk(); await new Promise(x => b.on('connect', x));
+    r = await emit(b, 'join', { app: 'tv', name: 'Solo', code: 'SOLO1', hostToken: tok });
+    assert(r.ok && r.isHost); ok('dentro do prazo, o criador volta de uma queda e recupera a sala'); b.disconnect();
+    await wait(1300);                                   // passou do prazo: sala vazia foi apagada
+    const c = mk(); await new Promise(x => c.on('connect', x));
+    r = await emit(c, 'join', { app: 'tv', name: 'Solo', code: 'SOLO1', hostToken: tok });
+    assert(r.error && /não existe/.test(r.error)); c.disconnect(); ok('sala vazia por mais que o prazo é apagada sozinha');
+  }
+
+  // 15. Nome da sala e lista de salas ativas
+  {
+    const lista = async () => (await fetch(url + '/api/rooms')).json();
+    const a = mk(), b = mk(), c = mk(), d = mk(), w = mk();
+    await Promise.all([a, b, c, d, w].map(x => new Promise(r => x.on('connect', r))));
+    let r = await emit(a, 'join', { app: 'tv', name: 'João', code: 'LISTA1', create: true, roomName: '  Noite   de   filme  ' }); assert(r.ok && r.room.title === 'Noite de filme');
+    r = await emit(b, 'join', { app: 'tv', name: 'Reservada', code: 'PRIV1', create: true, roomName: 'Segredo', private: true }); assert(r.ok);
+    r = await emit(w, 'join', { name: 'Site', code: 'SITEX', videoUrl: 'https://youtu.be/dQw4w9WgXcQ' }); assert(r.ok);
+    let l = await lista();
+    const sala = l.find(x => x.code === 'LISTA1');
+    assert(sala && sala.name === 'Noite de filme' && sala.host === 'João' && sala.members === 1 && sala.playing === ''); ok('sala pública aparece na lista com nome, dono e quantidade de pessoas');
+    assert(!l.find(x => x.code === 'PRIV1')); ok('sala privada não aparece na lista');
+    assert(!l.find(x => x.code === 'SITEX')); ok('sala do formato antigo (por link) não aparece');
+    await emit(a, 'set-content', { k: 'vod', title: 'Filme Y', series: true, season: 2, episode: 4 });
+    await emit(c, 'join', { app: 'tv', name: 'Ana', code: 'LISTA1' });
+    l = await lista(); const s2 = l.find(x => x.code === 'LISTA1');
+    assert(s2.members === 2 && /Filme Y\s+·\s+T2 E4/.test(s2.playing)); ok('a lista mostra "' + s2.playing + '" e 2 pessoas');
+    r = await emit(d, 'join', { app: 'tv', name: 'Sem nome', code: 'SEMNOME', create: true }); assert(r.ok && r.room.title === ''); ok('o nome da sala é opcional');
+    r = await emit0(a, 'delete-room'); assert(r.ok); l = await lista(); assert(!l.find(x => x.code === 'LISTA1')); ok('sala apagada sai da lista');
+    d.disconnect(); await wait(300); l = await lista(); assert(!l.find(x => x.code === 'SEMNOME')); ok('sala vazia não aparece na lista');
+    [a, b, c, w].forEach(x => x.disconnect());
+  }
+
+  // 16. Nome de exibição: livre; repetido na mesma sala vira "(2)"
+  {
+    const a = mk(), b = mk(), c = mk(), d = mk(), e = mk();
+    await Promise.all([a, b, c, d, e].map(x => new Promise(r => x.on('connect', r))));
+    let r = await emit(e, 'join', { app: 'tv', name: '   ', code: 'USR0', create: true });
+    assert(r.error); let l = await (await fetch(url + '/api/rooms')).json(); assert(!l.find(x => x.code === 'USR0')); ok('nome vazio é recusado e não deixa sala criada pela metade');
+    r = await emit(a, 'join', { app: 'tv', name: '💗 Amor da Ana ✨', code: 'USR1', create: true, cid: 'cid-a' });
+    assert(r.ok && r.name === '💗 Amor da Ana ✨' && r.room.members.every(m => !('cid' in m))); ok('qualquer nome vale (acento, emoji, espaço); o identificador interno não vaza');
+    r = await emit(b, 'join', { app: 'tv', name: 'ana', code: 'USR2', create: true, cid: 'cid-b' }); assert(r.ok && r.name === 'ana');
+    r = await emit(c, 'join', { app: 'tv', name: 'Ana', code: 'USR2', cid: 'cid-c' });
+    assert(r.ok && r.name === 'Ana (2)' && r.room.members.some(m => m.name === 'ana') && r.room.members.some(m => m.name === 'Ana (2)'));
+    ok('mesmo nome na mesma sala: o segundo vira "Ana (2)" em vez de ser recusado');
+    r = await emit(d, 'join', { app: 'tv', name: 'ANA', code: 'USR2', cid: 'cid-d' }); assert(r.ok && r.name === 'ANA (3)'); ok('o terceiro vira "ANA (3)"');
+    // a "Ana (2)" cai e volta (mesmo aparelho): continua sendo "Ana (2)", sem virar "(4)" nem duplicar
+    const c2 = mk(); await new Promise(x => c2.on('connect', x));
+    r = await emit(c2, 'join', { app: 'tv', name: 'Ana', code: 'USR2', cid: 'cid-c' }); assert(r.ok && r.name === 'Ana (2)'); await wait(200);
+    l = await (await fetch(url + '/api/rooms')).json(); assert(l.find(x => x.code === 'USR2').members === 3); ok('quem volta de uma queda (mesmo aparelho) mantém o nome e não fica duplicado');
+    const longo = 'N'.repeat(40); const f = mk(); await new Promise(x => f.on('connect', x));
+    r = await emit(f, 'join', { app: 'tv', name: longo, code: 'USR3', create: true }); assert(r.ok && Array.from(r.name).length === 20); ok('nome com mais de 20 caracteres é cortado em 20');
+    r = await emit(d, 'join', { app: 'tv', name: 'Ana', code: 'USR9', create: true }); assert(r.error || r.ok);
+    [a, b, c, c2, d, e, f].forEach(x => x.disconnect());
   }
 
   console.log('\nTODOS OS TESTES PASSARAM');

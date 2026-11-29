@@ -224,7 +224,15 @@
     const bloco = await TVData.blocoSerie(v);
     const eps = TVData.episodios(bloco);
     carregando.remove();
-    if (!eps.size) { info.append(aviso('Nenhum episódio encontrado.')); return; }
+    if (!eps.size) {
+      const f = await TVData.resolverFilme(v, S.get('tvweb_versao', 'dub'));
+      if (f.urls.length) {                       // é um filme marcado como série
+        const filme = Object.assign({}, v, { series: false });
+        botoes.prepend(h('button', { class: 'btn primary', text: '▶ Assistir', onclick() { fecharModal(); TVPlayer.open({ kind: 'vod', vod: filme, season: 1, episode: 1, startSec: 0 }); } }));
+        return;
+      }
+      info.append(aviso('Nenhum episódio encontrado.')); return;
+    }
     const tocar = (s, e, pos) => { fecharModal(); TVPlayer.open({ kind: 'vod', vod: v, season: s, episode: e, startSec: pos || 0, bloco, eps, blocoTitulo: v.title }); };
     if (ultimo && ultimo.episode > 0) botoes.prepend(h('button', { class: 'btn primary', text: '▶ Continuar T' + ultimo.season + ' E' + ultimo.episode, onclick: () => tocar(ultimo.season, ultimo.episode, ultimo.pos) }));
     const temporadas = [...eps.keys()];
@@ -288,18 +296,20 @@
   }
 
   function entradaView() {
-    const nome = h('input', { placeholder: 'Seu nome', value: S.get('tvweb_name', '') || (localStorage.getItem('tvweb_name') || ''), maxlength: '30' });
+    const nome = h('input', { placeholder: 'Seu nome', value: S.get('tvweb_name', '') || (localStorage.getItem('tvweb_name') || ''), maxlength: '20', autocomplete: 'nickname' });
     const param = new URLSearchParams(location.search).get('sala') || '';
     const codigo = h('input', { placeholder: 'Código da sala (ex.: AMOR)', value: param.toUpperCase(), maxlength: '20' });
     const erro = h('p', { class: 'err' });
-    const ir = async (criar, btn) => {
-      const n = nome.value.trim(), c = codigo.value.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    const nomeSala = h('input', { placeholder: 'Nome da sala (opcional, ex.: Noite de filme)', maxlength: '40' });
+    const privada = h('input', { type: 'checkbox', id: 'sala-privada' });
+    const ir = async (criar, btn, codigoForcado) => {
+      const n = nome.value.trim(), c = (codigoForcado || codigo.value).trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
       erro.textContent = '';
-      if (!n) { erro.textContent = 'Digite seu nome.'; return; }
+      if (!n) { erro.textContent = 'Digite seu nome para entrar.'; nome.focus(); return; }
       if (!c) { erro.textContent = 'Digite o código da sala.'; return; }
       btn.disabled = true; erro.textContent = 'Conectando… (se o servidor estiver dormindo, pode levar até 1 minuto)';
       try {
-        await TVRoom.connect(n, c, criar);
+        await TVRoom.connect(n, c, criar, nomeSala.value.trim(), privada.checked);
         if (aba === 'juntos') render('juntos');
         if (!TVRoom.host && TVRoom.content) TVPlayer.openContent(TVRoom.content, TVRoom.expectedTime());
         atualizarEspera();
@@ -309,8 +319,41 @@
     const entrar = h('button', { class: 'btn', text: 'Entrar na sala', onclick() { ir(false, this); } });
     return h('div', { class: 'juntos' },
       h('h2', { text: 'Assistir juntos' }),
+      h('p', { class: 'msg left', text: 'Escolha o nome que vai aparecer para os outros na sala (pode ser um apelido, com emoji). Ele fica salvo neste aparelho. Se alguém já usar o mesmo nome na sala, o seu vira "Nome (2)".' }),
       h('p', { class: 'msg left', text: 'Crie uma sala e passe o código (ou o link) para as outras pessoas. Quem cria a sala escolhe o filme, a série ou o canal e controla o play, a pausa e o avançar: os outros acompanham, na mesma hora. Vale para quem usa o app Android, a Roku ou este site.' }),
-      nome, codigo, h('div', { class: 'btns' }, criar, entrar), erro);
+      nome, nomeSala, codigo,
+      h('label', { class: 'check' }, privada, ' Sala privada (não aparece na lista de salas ativas)'),
+      h('div', { class: 'btns' }, criar, entrar), erro,
+      salasAtivas((cod, btn) => { codigo.value = cod; ir(false, btn, cod); }));
+  }
+
+  // Lista de salas que estão abertas agora: um clique entra (precisa do seu nome preenchido).
+  let salasTimer = null;
+  function salasAtivas(entrarEm) {
+    const box = h('div', { class: 'salas' });
+    const cab = h('div', { class: 'salas-cab' }, h('h3', { text: 'Salas ativas agora' }), h('button', { class: 'btn small', text: '↻ Atualizar', onclick: () => carregar() }));
+    const corpo = h('div'); box.append(cab, corpo);
+    async function carregar() {
+      try {
+        const r = await fetch('/api/rooms', { cache: 'no-store' });
+        const lista = await r.json();
+        corpo.innerHTML = '';
+        if (!lista.length) { corpo.append(h('p', { class: 'msg', text: 'Nenhuma sala aberta agora.\nCrie uma e chame alguém!' })); return; }
+        lista.forEach((s) => {
+          const b = h('button', { class: 'sala' },
+            h('span', { class: 'sala-nome', text: '🎬 ' + (s.name || 'Sala ' + s.code) }),
+            h('span', { class: 'sala-info', text: (s.host ? 'de ' + s.host + '  ·  ' : '') + s.members + (s.members === 1 ? ' pessoa' : ' pessoas') + '  ·  código ' + s.code }),
+            h('span', { class: 'sala-passando', text: s.playing ? '▶ ' + s.playing : '🍿 Aguardando começar' }));
+          b.onclick = () => entrarEm(s.code, b);
+          corpo.append(b);
+        });
+      } catch (e) { corpo.innerHTML = ''; corpo.append(h('p', { class: 'msg', text: 'Não consegui carregar as salas agora.' })); }
+    }
+    corpo.append(h('p', { class: 'msg', text: 'Carregando salas…' }));
+    carregar();
+    clearInterval(salasTimer);
+    salasTimer = setInterval(() => { if (!document.body.contains(box)) { clearInterval(salasTimer); return; } carregar(); }, 5000);
+    return box;
   }
 
   function salaView() {
@@ -327,9 +370,14 @@
       } }),
       h('button', { class: 'btn', text: '💌 Cartinha', onclick: cartinha }),
       h('button', { class: 'btn', text: '❤ Coração', onclick: () => TVRoom.heart() }),
+      TVRoom.host ? h('button', { class: 'btn danger', text: '🗑 Apagar sala', async onclick() {
+        if (!confirm('Apagar a sala ' + TVRoom.code + ' para todos? Quem estiver nela será desconectado.')) return;
+        try { await TVRoom.deleteRoom(); toast('Sala apagada.'); } catch (e) { toast(e.message); return; }
+        atualizarEspera(); render('juntos');
+      } }) : null,
       h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); render('juntos'); atualizarEspera(); } }));
     return h('div', { class: 'juntos' },
-      h('h2', { text: 'Sala ' + TVRoom.code }),
+      h('h2', { text: (TVRoom.title ? TVRoom.title + '  ·  ' : '') + 'Sala ' + TVRoom.code }),
       h('p', { class: 'msg left', text: TVRoom.host ? '🎬 Você controla o filme. Escolha qualquer filme, série ou canal nas outras abas: os outros abrem junto.' : '🍿 Quem criou a sala controla o filme. Quando escolher algo, abre aqui sozinho.' }),
       TVRoom.connected ? null : h('p', { class: 'err', text: 'Conexão perdida… tentando voltar.' }),
       h('p', { class: 'strong', text: 'Na sala: ' + quem }),
@@ -361,7 +409,7 @@
     e.append(h('div', { class: 'box' },
       h('div', { class: 'pipoca', text: '🍿' }),
       h('h2', { text: 'Aguardando…' }),
-      h('span', { class: 'cod', text: 'Sala ' + TVRoom.code }),
+      h('span', { class: 'cod', text: (TVRoom.title ? TVRoom.title + '  ·  ' : '') + 'Sala ' + TVRoom.code }),
       h('p', { class: 'sub', text: criador
         ? criador.name + ' ainda não escolheu o que assistir. Assim que escolher, o filme abre aqui sozinho.'
         : 'Quem criou a sala não está aqui no momento. Quando voltar e escolher algo, abre aqui sozinho.' }),
@@ -382,6 +430,18 @@
       atualizarEspera();
     },
     sync(action, playing, time) { TVPlayer.onSync(action, playing, time); },
+    stopped() {            // quem criou fechou o player: o convidado volta para a tela de espera
+      if (TVRoom.host) return;
+      if (TVPlayer.isOpen()) TVPlayer.close();
+      atualizarEspera();
+      if (aba === 'juntos') render('juntos');
+    },
+    deleted() {            // o dono apagou a sala
+      toast('A sala foi apagada pelo dono.');
+      if (TVPlayer.isOpen()) TVPlayer.close();
+      atualizarEspera();
+      render('juntos');
+    },
     members() { if (aba === 'juntos' && !TVPlayer.isOpen()) render('juntos'); atualizarEspera(); },
     chat(n, t) { toast('💌 ' + n + ': ' + t); },
     heart(n) { floatHeart(n); },

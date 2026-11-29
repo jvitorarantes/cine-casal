@@ -226,11 +226,13 @@
     return m;
   }
 
+  // Letra do arquivo (filmes-A.txt...). Letra vazia ou "#" não é confiável (quem mandou pode não saber a letra):
+  // nesses casos vale a primeira letra do título; só títulos que começam com número/símbolo vão para o arquivo "%23".
   function letraArquivo(v) {
-    let l = (v.letter || '').trim();
-    if (!l) { const t = (v.title || '').trim(); l = t ? t[0].toUpperCase() : '#'; }
+    const l = (v.letter || '').trim().toUpperCase();
     if (l.length === 1 && l >= 'A' && l <= 'Z') return l;
-    return '%23';
+    const f = ((v.title || '').trim()[0] || '').normalize('NFD').replace(/\p{M}/gu, '').toUpperCase();
+    return f.length === 1 && f >= 'A' && f <= 'Z' ? f : '%23';
   }
 
   function acharLinha(texto, title) {

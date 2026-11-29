@@ -26,6 +26,7 @@ input.busca { width:100%; font-size:20px; padding:14px 16px; margin-bottom:14px;
 
 .btn { background:var(--chip); border:0; border-radius:999px; padding:11px 22px; cursor:pointer; font-weight:700; }
 .btn:hover { background:#3a4560; } .btn.primary { background:var(--acc); color:#0b0e14; } .btn.primary:hover { background:#27cdb9; }
+.btn.danger { background:#5a1f2b; color:#ffb4c0; } .btn.danger:hover { background:#7a2838; }
 .btn.ghost { background:transparent; border:1px solid #3a4560; } .btn.small { padding:7px 14px; } .btn.big { font-size:20px; padding:16px 30px; } .btn.on { background:var(--acc); color:#0b0e14; }
 .btns { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
 
@@ -60,6 +61,11 @@ input.busca { width:100%; font-size:20px; padding:14px 16px; margin-bottom:14px;
 .eps { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; max-height:320px; overflow:auto; }
 .eps .btn { padding:8px 14px; }
 
+.salas { margin-top:18px; } .salas-cab { display:flex; align-items:center; justify-content:space-between; } .salas-cab h3 { margin:0; font-size:20px; }
+.sala { display:flex; flex-direction:column; gap:3px; width:100%; text-align:left; background:var(--panel); border:1px solid #2a3142; border-radius:14px; padding:12px 16px; margin-top:10px; cursor:pointer; }
+.sala:hover, .sala:focus-visible { border-color:var(--acc); background:#202a40; outline:none; }
+.sala-nome { font-weight:800; font-size:18px; } .sala-info { color:var(--muted); font-size:14px; } .sala-passando { color:#9fe7dd; font-size:14px; }
+.check { display:flex; gap:8px; align-items:center; color:var(--muted); cursor:pointer; } .check input { width:18px; height:18px; accent-color:var(--acc); }
 .juntos { max-width:640px; margin:0 auto; display:flex; flex-direction:column; gap:10px; } .juntos input { font-size:18px; }
 
 #player { position:fixed; inset:0; z-index:50; background:#000; }

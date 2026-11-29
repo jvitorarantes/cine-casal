@@ -182,6 +182,7 @@
   P.close = () => {
     if (!st) return;
     salvarPosicao();
+    if (host()) TVRoom.stop();                     // quem criou fechou o player: os convidados voltam para a espera
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     cleanup(true);
     st = null;
@@ -245,6 +246,10 @@
       } else res = await TVData.resolverFilme(st.vod, st.versao);
     } catch (e) { res = { urls: [], hasPref: false }; }
     if (my !== gen || !st) return;
+    if (!res.urls.length && st.vod.series) {          // pode ser um filme marcado como série (acontece em Kids)
+      try { const f = await TVData.resolverFilme(st.vod, st.versao); if (f.urls.length) { res = f; st.vod = Object.assign({}, st.vod, { series: false }); } } catch (e) { /* segue */ }
+      if (my !== gen || !st) return;
+    }
     if (!res.urls.length) { showWarn('<b>Nenhuma fonte encontrada</b> para este título.<br><button id="w-ok" class="btn">Voltar</button>'); $('w-ok').onclick = () => P.close(); return; }
     const https = res.urls.filter(TVData.isHttps);
     if (!https.length) { avisoHttp(res.urls.length); return; }
@@ -286,6 +291,7 @@
     setStatus('Carregando…');
     video.removeAttribute('src');
     video.muted = false;
+    video.playbackRate = 1;
     if (startSec > 5) video.addEventListener('loadedmetadata', () => { video.currentTime = startSec; }, { once: true });
     const m3u8 = /\.m3u8/i.test(url);
     if (m3u8 && !video.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
@@ -371,10 +377,16 @@
   }
 
   // ------------------------------------------------------- sincronia (convidado)
+  let ultimoSalto = 0;
   function applyExpected(force) {
     if (!follow() || !st || st.kind === 'live' || !video || video.readyState < 2) return;
     const alvo = TVRoom.expectedTime();
-    if (force || Math.abs(video.currentTime - alvo) > 1.5) video.currentTime = alvo;
+    const desvio = video.currentTime - alvo, ad = Math.abs(desvio), agora = Date.now();
+    // Saltar no vídeo faz ele recarregar ("travar"): só quando manda a sala (play/seek), quando está muito fora de ponto,
+    // ou fora de ponto há tempo. Desvios pequenos corrigem acelerando/desacelerando um pouquinho.
+    if (force || ad > 6 || (ad > 2 && agora - ultimoSalto > 10000)) { video.currentTime = alvo; ultimoSalto = agora; video.playbackRate = 1; }
+    else if (ad > 0.7) video.playbackRate = desvio > 0 ? 0.94 : 1.06;
+    else if (video.playbackRate !== 1) video.playbackRate = 1;
     if (TVRoom.exp.playing && video.paused) {
       video.play().then(() => $('p-unlock').classList.add('hidden')).catch((e) => { if (e && e.name === 'NotAllowedError') $('p-unlock').classList.remove('hidden'); });
     } else if (!TVRoom.exp.playing && !video.paused) video.pause();
