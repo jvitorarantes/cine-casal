@@ -82,6 +82,19 @@
     return r;
   }
 
+  // ---------------------------------------------------------------- histórico e "continuar de onde parou"
+  const HKEY = 'tutu_hist';
+  const lerHist = () => { try { return JSON.parse(localStorage.getItem(HKEY) || '[]'); } catch (e) { return []; } };
+  const gravarHist = (l) => { try { localStorage.setItem(HKEY, JSON.stringify(l.slice(0, 60))); } catch (e) { /* sem armazenamento */ } };
+  function registrar(e) {                                              // mais recente primeiro; um só registro por título/canal
+    const l = lerHist().filter((x) => !(x.k === e.k && x.title === e.title));
+    l.unshift(Object.assign({ em: Date.now() }, e)); gravarHist(l);
+  }
+  const paraContinuar = () => lerHist().find((x) => x.k === 'vod' && x.pos >= 20);   // parou depois dos 20 s e antes do fim
+  const tempo = (n) => { n = Math.max(0, Math.floor(n)); const h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = String(n % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + s : m + ':' + s; };
+  const rotuloHist = (x) => limpo(x.title) + (x.series && x.season > 0 ? ' · T' + x.season + ' E' + x.episode : '');
+  const vodDe = (x) => ({ title: x.title, poster: x.poster, series: !!x.series, letter: x.letter || '', category: x.category || 'kids', year: x.year || '' });
+
   // ---------------------------------------------------------------- telas
   const tela = $('tela');
   function h(tag, props, ...kids) {
@@ -148,14 +161,16 @@
     const tile = (emoji, nome, cor, tipo) => h('button', { class: 'tile', style: 'background:' + cor, onclick: () => ir('lista', { tipo }) },
       h('span', { class: 'emoji', text: emoji }), h('span', { class: 'nome', text: nome }));
     const mic = Fala ? h('button', { class: 'botao azul', text: '🎤  Falar', onclick: ouvir }) : null;
+    const c = paraContinuar();
+    const faixa = c ? h('button', { class: 'continuar', onclick: () => abrirHist(c) }, h('img', { src: c.poster, alt: '' }), h('span', { text: '▶  Continuar: ' + rotuloHist(c) + '  (' + tempo(c.pos) + ')' })) : null;
     tela.replaceChildren(h('div', { class: 'inicio' },
       h('div', { class: 'topo-inicio' }, h('img', { src: 'favicon.svg', alt: '' }), h('h1', { text: 'Tutu TV' }), mic),
-      h('div', { class: 'tiles' }, tile('📺', 'Canais', '#ff5d7a', 'canais'), tile('🎬', 'Filmes', '#ff9f43', 'filmes'), tile('🧸', 'Séries', '#2ec4b6', 'series')),
-      h('a', { class: 'pais', href: 'app/TutuTV.apk', text: '📱 App Android (para os pais)' })));
+      faixa,
+      h('div', { class: 'tiles' }, tile('📺', 'Canais', '#ff5d7a', 'canais'), tile('🎬', 'Filmes', '#ff9f43', 'filmes'), tile('🧸', 'Séries', '#2ec4b6', 'series'), tile('🕘', 'Já assisti', '#7b5cff', 'hist'))));
     const t = tela.querySelector('.tile'); if (t) t.focus({ preventScroll: true });
   }
 
-  const TITULOS = { canais: '📺  Canais', filmes: '🎬  Filmes', series: '🧸  Séries' };
+  const TITULOS = { canais: '📺  Canais', filmes: '🎬  Filmes', series: '🧸  Séries', hist: '🕘  Já assisti' };
 
   function cabecalho(titulo) {
     return h('div', { class: 'barra' }, h('button', { class: 'botao roxo', text: '⬅ Início', onclick: () => (history.length > 1 ? history.back() : ir('inicio', {}, true)) }), h('h2', { text: titulo }), botaoMic());
@@ -166,12 +181,13 @@
     tela.replaceChildren(cabecalho(tipo === 'busca' ? '🎤  “' + q + '”' : TITULOS[tipo]), h('div', { class: 'vazio', text: 'Carregando… 🌈', id: 'carregando' }));
     let itens;
     try {
-      if (tipo === 'busca') itens = await buscar(q);
+      if (tipo === 'hist') itens = lerHist().map((x) => ({ tipo: 'hist', h: x, nome: x.title }));
+      else if (tipo === 'busca') itens = await buscar(q);
       else if (tipo === 'canais') itens = (await canais()).map((c) => ({ tipo: 'canal', c, nome: c.name }));
       else { const k = await kids(); itens = (tipo === 'filmes' ? k.filmes : k.series).map((v) => ({ tipo: 'vod', v, nome: v.title })); }
     } catch (e) { itens = []; }
     const car = $('carregando'); if (car) car.remove();
-    if (!itens.length) { tela.append(h('div', { class: 'vazio', text: tipo === 'busca' ? 'Não achei esse 😢\nToque no 🎤 e fale de novo!' : 'Ops! A lista não abriu agora 😢\nTente de novo daqui a pouco.' })); return; }
+    if (!itens.length) { tela.append(h('div', { class: 'vazio', text: tipo === 'busca' ? 'Não achei esse 😢\nToque no 🎤 e fale de novo!' : tipo === 'hist' ? 'Ainda não tem nada aqui 🍿\nAssista algo e ele aparece!' : 'Ops! A lista não abriu agora 😢\nTente de novo daqui a pouco.' })); return; }
     tela.append(grade);
     let n = 0;
     const sent = h('div', { id: 'sentinela' });
@@ -202,12 +218,30 @@
 
   function cartao(x, i) {
     const cor = CORES[i % CORES.length];
+    if (x.tipo === 'hist') {
+      const e = x.h, vod = e.k === 'vod';
+      const topo = vod ? h('img', { class: 'capa', src: e.poster, alt: '', loading: 'lazy' }) : logoCanal({ name: e.title, logo: e.poster }, i);
+      const prog = vod && e.pos >= 20 && e.dur > 0 ? h('div', { class: 'prog' }, h('i', { style: 'width:' + Math.min(100, Math.round((e.pos / e.dur) * 100)) + '%' })) : null;
+      return h('button', { class: 'cartao', style: 'background:' + cor, onclick: () => abrirHist(e) }, topo, prog,
+        h('span', { class: 'nome', text: (vod ? (e.series ? '🧸 ' : '🎬 ') : '📺 ') + rotuloHist(e) }),
+        vod && e.pos >= 20 ? h('span', { class: 'retomar', text: '▶ continuar ' + tempo(e.pos) }) : null);
+    }
     if (x.tipo === 'canal') {
       return h('button', { class: 'cartao', style: 'background:' + cor, onclick: () => tocarCanal(x.c) }, logoCanal(x.c, i), h('span', { class: 'nome', text: '📺 ' + x.c.name }));
     }
     const v = x.v;
     return h('button', { class: 'cartao', style: 'background:' + cor, onclick: () => (v.series ? ir('serie', { v }) : tocarFilme(v)) },
       h('img', { class: 'capa', src: v.poster, alt: '', loading: 'lazy' }), h('span', { class: 'nome', text: (v.series ? '🧸 ' : '🎬 ') + limpo(v.title) }));
+  }
+
+  async function abrirHist(e) {
+    if (e.k === 'vod') {
+      const v = vodDe(e);
+      if (e.series) tocarEpisodio(v, e.season || 1, e.episode || 1, e.pos || 0); else tocarFilme(v, e.pos || 0);
+      return;
+    }
+    const c = (await canais()).find((x) => x.name === e.title);
+    if (c) tocarCanal(c); else aviso('Ops! Esse canal não está aqui agora 😢');
   }
 
   // ---- série: temporadas e episódios
@@ -246,6 +280,7 @@
   }
   function fecharPlayer(vindoDoBotaoVoltar) {
     if ($('player').classList.contains('hidden')) return;
+    salvarPos(true);
     destruirHls(); video.pause(); video.removeAttribute('src'); video.load();
     $('player').classList.add('hidden'); document.body.style.overflow = ''; atual = null; if (window.__ajustarTela) window.__ajustarTela();
     if (!vindoDoBotaoVoltar && window.history.state && window.history.state.view === 'player') history.back();
@@ -255,9 +290,10 @@
   $('p-outro').onclick = () => outro();
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharPlayer(false); });
 
-  function tocar(url) {
+  function tocar(url, inicio) {
     destruirHls(); status('Já vai começar… 🍿');
     video.removeAttribute('src');
+    if (inicio > 5) video.addEventListener('loadedmetadata', () => { try { video.currentTime = inicio; } catch (e) { /* ainda não dá */ } }, { once: true });
     if (/\.m3u8/i.test(url) && !video.canPlayType('application/vnd.apple.mpegurl') && window.Hls && Hls.isSupported()) {
       hls = new Hls({ maxBufferLength: 30 });
       hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) falhou(); });
@@ -265,10 +301,23 @@
     } else video.src = url;
     video.play().catch(() => { /* o navegador pode pedir um toque: os controles do vídeo aparecem */ });
   }
+  // guarda onde parou (a cada 8 s, ao pausar, ao terminar e ao fechar)
+  let ultimoSalvo = 0;
+  function salvarPos(agora) {
+    if (!atual || !atual.v || !isFinite(video.currentTime)) return;
+    const t = Date.now(); if (!agora && t - ultimoSalvo < 8000) return; ultimoSalvo = t;
+    const dur = isFinite(video.duration) ? video.duration : 0;
+    const perto = dur > 0 && video.currentTime > dur - 30;               // quase no fim: recomeça do zero
+    const v = atual.v;
+    registrar({ k: 'vod', title: v.title, poster: v.poster, series: !!v.series, season: atual.s || 0, episode: atual.e || 0, letter: v.letter || '', category: v.category || 'kids', year: v.year || '',
+      pos: perto ? 0 : Math.floor(video.currentTime), dur: Math.floor(dur) });
+  }
+  video.addEventListener('timeupdate', () => salvarPos(false));
+  video.addEventListener('pause', () => { if (!video.ended) salvarPos(true); });
   video.addEventListener('playing', () => status(''));
   video.addEventListener('waiting', () => { if (atual) status('Já vai começar… 🍿'); });
   video.addEventListener('error', () => falhou());
-  video.addEventListener('ended', () => { if (atual && atual.v && atual.v.series) proximoEpisodio(); });
+  video.addEventListener('ended', () => { if (atual && atual.v) { const v = atual.v; registrar({ k: 'vod', title: v.title, poster: v.poster, series: !!v.series, season: atual.s || 0, episode: atual.e || 0, letter: v.letter || '', category: v.category || 'kids', year: v.year || '', pos: 0, dur: 0 }); } if (atual && atual.v && atual.v.series) proximoEpisodio(); });
 
   function usaveis(urls) {
     if (location.protocol !== 'https:') return urls;
@@ -281,32 +330,37 @@
       atual = null; return;
     }
     atual = Object.assign({ urls: boas, i: 0 }, info);
-    tocar(boas[0]);
+    tocar(boas[0], info && info.inicio);
   }
   function falhou() {
     if (!atual) return;
-    if (atual.i + 1 < atual.urls.length) { atual.i++; tocar(atual.urls[atual.i]); return; }
+    if (atual.i + 1 < atual.urls.length) { atual.i++; tocar(atual.urls[atual.i], video.currentTime > 5 ? video.currentTime : atual.inicio); return; }
     status('Ops! Esse vídeo não quis abrir 😢\nToque em "🔄 Outro" para tentar de novo.');
   }
   function outro() {
     if (!atual || atual.urls.length < 2) { aviso('Só tem esse jeito de assistir 😊'); return; }
-    atual.i = (atual.i + 1) % atual.urls.length; tocar(atual.urls[atual.i]);
+    atual.i = (atual.i + 1) % atual.urls.length; tocar(atual.urls[atual.i], video.currentTime > 5 ? video.currentTime : atual.inicio);
   }
 
   function tocarCanal(c) {
+    registrar({ k: 'canal', title: c.name, poster: c.logo || '', pos: 0 });
     abrirPlayer(c.name);
     iniciar(c.sources.map((s) => s.url), { c });
   }
-  async function tocarFilme(v) {
+  async function tocarFilme(v, inicio) {
+    registrar({ k: 'vod', title: v.title, poster: v.poster, series: false, season: 0, episode: 0, letter: v.letter || '', category: v.category || 'kids', year: v.year || '', pos: inicio || 0, dur: 0 });
     abrirPlayer(limpo(v.title));
-    try { const r = await TVData.resolverFilme(v, 'dub'); iniciar(r.urls, { v }); } catch (e) { iniciar([], { v }); }
+    try { const r = await TVData.resolverFilme(v, 'dub'); iniciar(r.urls, { v, inicio }); } catch (e) { iniciar([], { v }); }
   }
-  async function tocarEpisodio(v, s, e) {
+  async function tocarEpisodio(v, s, e, inicio) {
+    registrar({ k: 'vod', title: v.title, poster: v.poster, series: true, season: s, episode: e, letter: v.letter || '', category: v.category || 'kids', year: v.year || '', pos: inicio || 0, dur: 0 });
     abrirPlayer(limpo(v.title) + ' · T' + s + ' E' + e);
     try {
-      const bloco = sessao && sessao.titulo === v.title ? sessao.bloco : await TVData.blocoSerie(v);
+      let bloco;
+      if (sessao && sessao.titulo === v.title) bloco = sessao.bloco;
+      else { bloco = await TVData.blocoSerie(v); sessao = { titulo: v.title, bloco, eps: bloco ? TVData.episodios(bloco) : new Map() }; }   // (para passar ao próximo episódio mesmo vindo do histórico)
       const r = await TVData.resolverEpisodio(v, bloco, s, e, 'dub');
-      iniciar(r.urls, { v, s, e });
+      iniciar(r.urls, { v, s, e, inicio });
     } catch (x) { iniciar([], { v }); }
   }
   function proximoEpisodio() {
