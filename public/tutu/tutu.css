@@ -55,3 +55,6 @@ button { font:inherit; color:inherit; border:0; cursor:pointer; }
 #p-titulo { flex:1; font-weight:800; font-size:20px; text-shadow:0 2px 4px #000; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #p-status { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#000a; padding:18px 28px; border-radius:26px; font-size:26px; font-weight:800; text-align:center; max-width:88vw; white-space:pre-line; }
 #aviso { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:#3b2a9e; padding:14px 24px; border-radius:30px; font-weight:800; font-size:20px; z-index:80; max-width:92vw; text-align:center; box-shadow:0 6px 0 #0004; }
+
+.pais { align-self:center; color:#fff; opacity:.8; font-size:15px; font-weight:700; text-decoration:none; padding:8px 16px; border-radius:20px; background:#ffffff26; margin-top:6px; }
+.pais:hover, .pais:focus-visible { opacity:1; background:#ffffff40; }
