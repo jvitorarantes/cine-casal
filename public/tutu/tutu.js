@@ -128,7 +128,8 @@
     const mic = Fala ? h('button', { class: 'botao azul', text: '🎤  Falar', onclick: ouvir }) : null;
     tela.replaceChildren(h('div', { class: 'inicio' },
       h('div', { class: 'topo-inicio' }, h('img', { src: 'favicon.svg', alt: '' }), h('h1', { text: 'Tutu TV' }), mic),
-      h('div', { class: 'tiles' }, tile('📺', 'Canais', '#ff5d7a', 'canais'), tile('🎬', 'Filmes', '#ff9f43', 'filmes'), tile('🧸', 'Séries', '#2ec4b6', 'series'))));
+      h('div', { class: 'tiles' }, tile('📺', 'Canais', '#ff5d7a', 'canais'), tile('🎬', 'Filmes', '#ff9f43', 'filmes'), tile('🧸', 'Séries', '#2ec4b6', 'series')),
+      h('a', { class: 'pais', href: 'app/TutuTV.apk', text: '📱 App Android (para os pais)' })));
     const t = tela.querySelector('.tile'); if (t) t.focus({ preventScroll: true });
   }
 
