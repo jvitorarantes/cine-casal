@@ -36,6 +36,7 @@ app.get('/api/rooms', (req, res) => {
       name: room.title || '',
       host: dono ? dono.name : '',
       members: room.members.size,
+      locked: !!room.password,
       playing: resumoConteudo(room.content),
       since: room.createdAt || 0,
     });
@@ -124,6 +125,13 @@ function gerarCodigo() {
   }
 }
 
+// Senha opcional da sala: vazia = sala aberta. Compara sem vazar o tamanho/posição do erro.
+const limparSenha = (x) => String(x == null ? '' : x).trim().slice(0, 40);
+const senhaConfere = (dada, real) => {
+  const h = (v) => crypto.createHash('sha256').update(String(v)).digest();
+  return crypto.timingSafeEqual(h(limparSenha(dada)), h(real));
+};
+
 function snapshot(room) {
   return {
     code: room.code,
@@ -185,6 +193,7 @@ io.on('connection', (socket) => {
         content: null,
         title: cleanRoomTitle(payload.roomName),      // nome da sala (aparece na lista de salas ativas)
         private: !!payload.private,                   // sala privada não aparece na lista
+        password: limparSenha(payload.password),      // '' = sala aberta
         createdAt: Date.now(),
         hostToken,
         hostSocketId: null,
@@ -224,6 +233,11 @@ io.on('connection', (socket) => {
       return reply({ error: 'Essa sala é do aplicativo de TV. Entre pelo app.' });
     } else if (isTv && payload.create) {
       return reply({ error: 'Esse código de sala já está em uso. Escolha outro.' });
+    }
+
+    // Sala com senha: quem não é o criador precisa informá-la (o criador que volta usa o token dele).
+    if (isTv && !isHost && room.password && !senhaConfere(payload && payload.password, room.password)) {
+      return reply({ error: limparSenha(payload && payload.password) ? 'Senha incorreta.' : 'Esta sala tem senha. Digite a senha para entrar.', senha: true });
     }
 
     if (isTv) {

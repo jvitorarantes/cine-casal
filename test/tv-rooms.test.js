@@ -233,6 +233,26 @@ const ok = (m) => console.log('OK  ', m);
     [a, b, c].forEach(x => x.disconnect());
   }
 
+  // 19. Senha opcional: vazia = sala aberta; com senha, só entra quem souber
+  {
+    const a = mk(), b = mk(), c = mk(), d = mk(), e = mk();
+    await Promise.all([a, b, c, d, e].map(x => new Promise(r => x.on('connect', r))));
+    let r = await emit(a, 'join', { app: 'tv', name: 'Ana', code: 'ABERTA1', create: true, roomName: 'Aberta', password: '   ', cid: 'p1' }); assert(r.ok);
+    r = await emit(b, 'join', { app: 'tv', name: 'Beto', code: 'ABERTA1', cid: 'p2' }); assert(r.ok); ok('senha vazia (ou só espaços): a sala fica aberta e qualquer um entra');
+    r = await emit(c, 'join', { app: 'tv', name: 'Caio', code: 'TRANCADA', create: true, roomName: 'Só nós', password: 'amor123', cid: 'p3' }); assert(r.ok && r.isHost); const tokC = r.hostToken;
+    assert(!JSON.stringify(r).replace(tokC, '').includes('amor123'), 'a senha vazou na resposta'); ok('criar com senha funciona e a resposta não devolve a senha');
+    const l = await (await fetch(url + '/api/rooms')).json(); const t = l.find(x => x.code === 'TRANCADA');
+    assert(t && t.locked === true && !JSON.stringify(l).includes('amor123') && l.find(x => x.code === 'ABERTA1').locked === false); ok('a lista marca a sala com senha (locked) sem mostrar a senha');
+    r = await emit(d, 'join', { app: 'tv', name: 'Duda', code: 'TRANCADA', cid: 'p4' }); assert(r.error && r.senha === true && /tem senha/.test(r.error)); ok('entrar sem senha é recusado: "Esta sala tem senha."');
+    r = await emit(d, 'join', { app: 'tv', name: 'Duda', code: 'TRANCADA', password: 'errada', cid: 'p4' }); assert(r.error && r.senha === true && /incorreta/.test(r.error)); ok('senha errada é recusada');
+    r = await emit(d, 'join', { app: 'tv', name: 'Duda', code: 'trancada', password: ' amor123 ', cid: 'p4' }); assert(r.ok && !r.isHost); ok('senha certa entra (espaços nas pontas e maiúsculas do código não atrapalham)');
+    // o criador volta de uma queda sem digitar a senha de novo (token)
+    c.disconnect(); const c2 = mk(); await new Promise(x => c2.on('connect', x));
+    r = await emit(c2, 'join', { app: 'tv', name: 'Caio', code: 'TRANCADA', hostToken: tokC, cid: 'p3' }); assert(r.ok && r.isHost); ok('o criador volta de uma queda com o token, sem digitar a senha de novo');
+    c2.disconnect();
+    [a, b, c, d, e].forEach(x => x.disconnect());
+  }
+
   console.log('\nTODOS OS TESTES PASSARAM');
   process.exit(0);
 })().catch(e => { console.error('FALHOU:', e.message); process.exit(1); });

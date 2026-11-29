@@ -34,10 +34,10 @@
 
   function entrar(create) {
     socket.emit('join', { app: 'tv', name: R.name, code: R.code, create: create && !entrou, hostToken: hostToken || undefined,
-      roomName: R.roomName || undefined, private: !!R.private, cid }, (res) => {
+      roomName: R.roomName || undefined, private: !!R.private, password: R.password || undefined, cid }, (res) => {
       if (!res || res.error) {
         const err = (res && res.error) || 'Não foi possível entrar na sala.';
-        if (!entrou && tentativa) { tentativa.reject(new Error(err)); tentativa = null; R.leave(); } else emit('system', err);
+        if (!entrou && tentativa) { tentativa.reject(Object.assign(new Error(err), { senha: !!(res && res.senha) })); tentativa = null; R.leave(); } else emit('system', err);
         return;
       }
       R.host = !!res.isHost; R.active = true; entrou = true;
@@ -55,9 +55,10 @@
   }
 
   // Cria ou entra. Resolve quando entrou; rejeita com a mensagem de erro do servidor.
-  R.connect = (name, code, create, roomName, priv) => new Promise((resolve, reject) => {
+  R.connect = (name, code, create, roomName, priv, password) => new Promise((resolve, reject) => {
     R.leave();
     R.delay = 2; R.chatLog = []; R.name = name; R.code = code; R.content = null; R.lastKey = ''; R.title = ''; nomeEscolhido = name;
+    R.password = (password || '').trim();
     R.roomName = create ? (roomName || '') : ''; R.private = create && !!priv;
     // Só quem está criando a sala reaproveita o token (voltar a ser o dono do próprio código). Quem aperta "Entrar"
     // entra sempre como convidado, mesmo que o outro aparelho/aba do mesmo navegador seja o dono.
