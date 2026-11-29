@@ -5,13 +5,44 @@ const express = require('express');
 const { Server } = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
-const ROOM_TTL_MS = 30 * 60 * 1000; // sala vazia expira em 30 minutos
+// Sala vazia some em 2 minutos (tempo para o criador voltar de uma queda de rede). Dá para ajustar nos testes.
+const ROOM_TTL_MS = Number(process.env.ROOM_TTL_MS) || 2 * 60 * 1000;
+const ROOM_SWEEP_MS = Number(process.env.ROOM_SWEEP_MS) || 30 * 1000;
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Resumo do que a sala está passando (para a lista de salas ativas).
+function resumoConteudo(c) {
+  if (!c) return '';
+  if (c.k === 'live') return 'Canal: ' + String(c.name || '').slice(0, 60);
+  if (c.k === 'url') return 'Vídeo por link';
+  const ep = c.episode > 0 ? '  ·  T' + (c.season | 0) + ' E' + (c.episode | 0) : '';
+  return String(c.title || '').slice(0, 80) + ep;
+}
+
+// Salas ativas que qualquer pessoa pode entrar só clicando (não aparecem as privadas nem as vazias).
+app.get('/api/rooms', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const lista = [];
+  for (const room of rooms.values()) {
+    if (room.videoUrl !== null || room.private || room.members.size === 0) continue;
+    const dono = [...room.members.values()].find((m) => m.isHost);
+    lista.push({
+      code: room.code,
+      name: room.title || '',
+      host: dono ? dono.name : '',
+      members: room.members.size,
+      playing: resumoConteudo(room.content),
+      since: room.createdAt || 0,
+    });
+  }
+  lista.sort((a, b) => b.members - a.members || b.since - a.since);
+  res.json(lista.slice(0, 50));
+});
 
 /**
  * rooms: Map<code, {
@@ -29,6 +60,10 @@ function normalizeCode(code) {
 
 function cleanName(name) {
   return String(name || '').trim().slice(0, 30);
+}
+
+function cleanRoomTitle(t) {
+  return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 }
 
 // Aceita youtube.com/watch?v=, youtu.be/, /shorts/, /embed/ e /live/.
@@ -83,16 +118,19 @@ function currentTime(state) {
 function snapshot(room) {
   return {
     code: room.code,
+    title: room.title || '',
     videoUrl: room.videoUrl,
     // Salas do app de TV compartilham "conteúdo" (título/episódio ou canal); salas do site, só o link do vídeo.
     content: room.content || (room.videoUrl ? { k: 'url', url: room.videoUrl } : null),
     state: { playing: room.state.playing, time: currentTime(room.state) },
-    members: [...room.members.values()],
+    members: membrosPublicos(room),
   };
 }
 
+const membrosPublicos = (room) => [...room.members.values()].map((m) => ({ name: m.name, isHost: m.isHost }));
+
 function broadcastMembers(room) {
-  io.to(room.code).emit('members', [...room.members.values()]);
+  io.to(room.code).emit('members', membrosPublicos(room));
 }
 
 io.on('connection', (socket) => {
@@ -101,7 +139,7 @@ io.on('connection', (socket) => {
   socket.on('join', (payload, ack) => {
     const reply = typeof ack === 'function' ? ack : () => {};
     const code = normalizeCode(payload && payload.code);
-    const name = cleanName(payload && payload.name);
+    let name = cleanName(payload && payload.name);
     if (!code) return reply({ error: 'Digite um código de sala.' });
     if (!name) return reply({ error: 'Digite seu nome.' });
     if (joined) return reply({ error: 'Você já está em uma sala.' });
@@ -110,6 +148,7 @@ io.on('connection', (socket) => {
     let isHost = false;
     let hostToken;
     const isTv = !!(payload && payload.app === 'tv'); // app Android "Cine Casal"
+    let member_cid = '';
     const temToken = !!(payload && payload.hostToken && room && payload.hostToken === room.hostToken);
 
     // Sala do app/site "Juntos" que ficou vazia (resto de uma sessão anterior, guardado só para o criador voltar
@@ -133,6 +172,9 @@ io.on('connection', (socket) => {
         code,
         videoUrl: null,
         content: null,
+        title: cleanRoomTitle(payload.roomName),      // nome da sala (aparece na lista de salas ativas)
+        private: !!payload.private,                   // sala privada não aparece na lista
+        createdAt: Date.now(),
         hostToken,
         hostSocketId: null,
         state: { playing: false, time: 0, updatedAt: Date.now() },
@@ -173,13 +215,37 @@ io.on('connection', (socket) => {
       return reply({ error: 'Esse código de sala já está em uso. Escolha outro.' });
     }
 
+    if (isTv) {
+      // O nome é só de exibição na sala: qualquer texto de até 20 caracteres (acento, emoji, espaço...).
+      let exibicao = Array.from(name).slice(0, 20).join('').trim();
+      if (!exibicao) return reply({ error: 'Digite seu nome.' });
+      const cid = String((payload && payload.cid) || '').slice(0, 40);
+      // Quem volta de uma queda (mesmo cid) substitui a própria conexão antiga em vez de ficar duplicado.
+      if (cid) {
+        for (const [sid, m] of room.members) {
+          if (m.cid === cid && sid !== socket.id) {
+            room.members.delete(sid);
+            if (room.hostSocketId === sid) room.hostSocketId = null;
+            const velho = io.sockets.sockets.get(sid);
+            if (velho) velho.disconnect(true);
+          }
+        }
+      }
+      // Dois com o mesmo nome? O segundo vira "Nome (2)", "Nome (3)"... para dar para distinguir na sala.
+      const usado = (n) => [...room.members.entries()].some(([sid, m]) => sid !== socket.id && m.name.toLowerCase() === n.toLowerCase());
+      const base = exibicao;
+      for (let i = 2; usado(exibicao); i++) exibicao = Array.from(base).slice(0, 20).join('') + ' (' + i + ')';
+      name = exibicao;
+      member_cid = cid;
+    }
+
     if (isHost) room.hostSocketId = socket.id;
-    room.members.set(socket.id, { name, isHost });
+    room.members.set(socket.id, { name, isHost, cid: member_cid });
     room.emptySince = null;
     joined = code;
     socket.join(code);
 
-    reply({ ok: true, isHost, hostToken, room: snapshot(room) });
+    reply({ ok: true, isHost, hostToken, name, room: snapshot(room) });
     socket.to(code).emit('system', `${name} entrou na sala 💞`);
     broadcastMembers(room);
   });
@@ -211,6 +277,28 @@ io.on('connection', (socket) => {
     room.content = content;
     room.state = { playing: false, time: 0, updatedAt: Date.now() };
     socket.to(room.code).emit('content', content);
+    reply({ ok: true });
+  });
+
+  // App/site "Juntos": quem criou a sala parou de passar algo (fechou o player). Os convidados voltam para a tela de espera.
+  socket.on('stop-content', () => {
+    const room = hostRoom();
+    if (!room || room.videoUrl) return;
+    room.content = null;
+    room.state = { playing: false, time: 0, updatedAt: Date.now() };
+    socket.to(room.code).emit('stopped');
+  });
+
+  // Só quem criou a sala pode apagá-la: todos são avisados e a sala deixa de existir.
+  socket.on('delete-room', (ack) => {
+    const reply = typeof ack === 'function' ? ack : () => {};
+    const room = hostRoom();
+    if (!room) return reply({ error: 'Só quem criou a sala pode apagá-la.' });
+    const code = room.code;
+    io.to(code).emit('room-deleted');
+    rooms.delete(code);
+    io.in(code).socketsLeave(code);
+    joined = null;
     reply({ ok: true });
   });
 
@@ -265,7 +353,7 @@ setInterval(() => {
   for (const [code, room] of rooms) {
     if (room.emptySince && now - room.emptySince > ROOM_TTL_MS) rooms.delete(code);
   }
-}, 60 * 1000).unref();
+}, ROOM_SWEEP_MS).unref();
 
 if (require.main === module) {
   server.listen(PORT, () => console.log(`Cine Casal rodando em http://localhost:${PORT}`));
