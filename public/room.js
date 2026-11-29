@@ -45,6 +45,7 @@
       if (res.hostToken) { hostToken = res.hostToken; aba.set('tvweb_host_' + R.code, hostToken); }
       R.members = (res.room && res.room.members) || [];
       R.title = (res.room && res.room.title) || '';
+      R.callId = (res.room && res.room.callId) || '';
       const st = res.room && res.room.state;
       if (st) R.exp = { playing: !!st.playing, time: st.time || 0, at: Date.now() };
       R.content = (res.room && res.room.content) || null;
@@ -74,12 +75,17 @@
     socket.on('room-deleted', () => { R.leave(); emit('deleted'); });
     socket.on('video', (url) => { const c = { k: 'url', url }; R.content = c; R.exp = { playing: false, time: 0, at: Date.now() }; emit('content', c); });
     socket.on('members', (m) => { R.members = m; emit('members', m); });
+    socket.on('react', (m) => emit('react', m.name, m.emoji));
+    socket.on('entrou', (m) => emit('entrou', m.name));
+    socket.on('voice', (m) => { if (R.voz) R.voz.onVoice(m); emit('voice', m); });
+    socket.on('rtc', (m) => { if (R.voz) R.voz.onRtc(m); });
     socket.on('chat', (m) => { (R.chatLog = R.chatLog || []).push({ name: m.name, text: m.text, at: m.at || Date.now() }); if (R.chatLog.length > 200) R.chatLog.shift(); emit('chat', m.name, m.text); });
     socket.on('heart', (m) => emit('heart', m.name));
     socket.on('system', (t) => emit('system', t));
   });
 
   R.leave = () => {
+    if (R.voz) R.voz.encerrar();
     if (socket) { socket.removeAllListeners(); socket.disconnect(); socket = null; }
     R.active = false; R.host = false; R.content = null; R.lastKey = ''; R.members = []; entrou = false; tentativa = null;
   };
@@ -107,6 +113,9 @@
   });
   R.chat = (t) => { if (socket) socket.emit('chat', t); };
   R.heart = () => { if (socket) socket.emit('heart'); };
+  R.react = (e) => { if (socket) socket.emit('react', e); };
+  R.rawEmit = (ev, ...a) => { if (socket) socket.emit(ev, ...a); };
+  R.myId = () => (socket ? socket.id : '');
 
   window.TVRoom = R;
 })();

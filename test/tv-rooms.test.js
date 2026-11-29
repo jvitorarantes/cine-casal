@@ -202,6 +202,32 @@ const ok = (m) => console.log('OK  ', m);
     [a, b, c, c2, d, e, f].forEach(x => x.disconnect());
   }
 
+  // 17. Reações, aviso de entrada, chamada de voz (sinalização) e id da chamada
+  {
+    const a = mk(), b = mk(), c = mk();
+    await Promise.all([a, b, c].map(x => new Promise(r => x.on('connect', r))));
+    const on1 = (sock, ev) => new Promise(r => sock.once(ev, r));
+    let r = await emit(a, 'join', { app: 'tv', name: 'Ana', code: 'RTC1', create: true, cid: 'ra' });
+    assert(r.ok && /^[0-9a-f]{12}$/.test(r.room.callId)); ok('a sala tem um id de chamada próprio e difícil de adivinhar');
+    const entrou = on1(a, 'entrou');
+    r = await emit(b, 'join', { app: 'tv', name: 'Beto', code: 'RTC1', cid: 'rb' }); assert(r.ok && r.room.callId);
+    assert((await entrou).name === 'Beto'); ok('quem já está na sala recebe o aviso "entrou"');
+    const reA = on1(a, 'react'); b.emit('react', '😂');
+    let re = await reA; assert(re.name === 'Beto' && re.emoji === '😂'); ok('reação 😂 chega para todos com o nome de quem mandou');
+    let chegou = false; a.once('react', () => { chegou = true; }); b.emit('react', 'não-é-emoji-da-lista'); await wait(300); assert(!chegou); ok('emoji fora da lista é ignorado');
+    // voz
+    const idA = r.room.members.find(m => m.name === 'Ana').id, idB = r.room.members.find(m => m.name === 'Beto').id; assert(idA && idB && idA !== idB);
+    let v = await emit(a, 'voice', true); assert(v.ok && v.peers.length === 0);
+    const aviso = on1(a, 'voice'); v = await emit(b, 'voice', true); assert(v.peers.length === 1 && v.peers[0] === idA);
+    assert((await aviso).on === true); ok('voz: quem liga depois recebe a lista de quem já está na chamada');
+    const sinal = on1(a, 'rtc'); b.emit('rtc', { to: idA, data: { sdp: 'x' } });
+    const sg = await sinal; assert(sg.from === idB && sg.data.sdp === 'x'); ok('sinais da chamada são repassados só para o destinatário');
+    r = await emit(c, 'join', { app: 'tv', name: 'Caio', code: 'OUTRA', create: true });
+    let vazou = false; c.once('rtc', () => { vazou = true; }); b.emit('rtc', { to: r.room.members[0].id, data: {} }); await wait(300); assert(!vazou); ok('sinal para alguém de outra sala não passa');
+    const saiu = on1(a, 'voice'); b.disconnect(); const sv = await saiu; assert(sv.id === idB && sv.on === false); ok('quem cai sai da chamada e os outros são avisados');
+    [a, c].forEach(x => x.disconnect());
+  }
+
   console.log('\nTODOS OS TESTES PASSARAM');
   process.exit(0);
 })().catch(e => { console.error('FALHOU:', e.message); process.exit(1); });

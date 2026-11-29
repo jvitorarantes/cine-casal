@@ -20,12 +20,93 @@
     const el = $('toast'); el.textContent = t; el.classList.add('show');
     clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 3200);
   }
-  function floatHeart(nome) {
-    const d = h('div', { class: 'float-heart', text: ['❤️', '💖', '💗', '💕'][Math.floor(Math.random() * 4)] }, h('small', { text: nome }));
+  function floatHeart(nome, emoji) {
+    const d = h('div', { class: 'float-heart', text: emoji || ['❤️', '💖', '💗', '💕'][Math.floor(Math.random() * 4)] }, h('small', { text: nome }));
     d.style.left = 10 + Math.random() * 80 + '%';
     $('hearts').appendChild(d);
     setTimeout(() => d.remove(), 3100);
   }
+
+
+  // ------------------------------------------------- reações, convite, voz, retomar, ajustes
+  const REACOES = ['❤️', '😂', '😮', '😢', '👏', '🔥', '😍', '🥰'];
+  $('reacts').append(...REACOES.map((e) => h('button', { class: 'pbtn', text: e })));
+
+  function convidar() {
+    const link = location.origin + location.pathname + '?sala=' + encodeURIComponent(TVRoom.code);
+    const txt = 'Vem assistir comigo no Cine Casal 💞\n' + (TVRoom.title ? TVRoom.title + ' · ' : '') + 'Sala ' + TVRoom.code + '\n' + link;
+    if (navigator.share && matchMedia('(pointer:coarse)').matches) { navigator.share({ title: 'Cine Casal', text: txt }).catch(() => {}); return; }
+    window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+  }
+
+  // aviso quando alguém entra na sala: som curtinho, vibração e (se a aba estiver escondida) notificação do navegador
+  function avisoDeEntrada(nome) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination);
+      o.start(); o.frequency.setValueAtTime(1175, ctx.currentTime + 0.12); o.stop(ctx.currentTime + 0.28);
+    } catch (e) { /* sem áudio */ }
+    try { navigator.vibrate && navigator.vibrate([120, 60, 120]); } catch (e) { /* sem vibração */ }
+    try { if (document.hidden && 'Notification' in window && Notification.permission === 'granted') new Notification('Cine Casal', { body: nome + ' entrou na sala 💞', icon: 'icon-512.png' }); } catch (e) { /* sem notificação */ }
+  }
+
+  // chamada de voz
+  function alternarVoz() {
+    if (TVVoice.on) { TVVoice.desligar(); return; }
+    TVVoice.ligar().catch((e) => toast(e && e.name === 'NotAllowedError' ? 'Permita o microfone no navegador para falar com a sala 🎙' : (e.message || 'Não consegui ligar a voz.')));
+  }
+  function atualizarVoz() {
+    $('p-voice').textContent = TVVoice.on ? '📞 Sair da voz' : '🎙 Voz';
+    $('p-voice').classList.toggle('on', TVVoice.on);
+    $('p-vmute').classList.toggle('hidden', !TVVoice.on || !TVRoom.active);
+    $('p-vmute').textContent = TVVoice.mudo ? '🎙' : '🔇';
+    $('p-vmute').title = TVVoice.mudo ? 'Ligar meu microfone' : 'Silenciar meu microfone';
+    if (aba === 'juntos' && !TVPlayer.isOpen()) render('juntos');
+    atualizarEspera();
+  }
+  TVVoice.onChange = atualizarVoz;
+
+  // retomar de onde pararam (guardado neste aparelho, por código de sala)
+  const chaveRetomar = () => 'tvweb_resume_' + (TVRoom.code || '');
+  function guardarRetomar(c, t) {
+    if (!c || !TVRoom.code) return;
+    const nome = c.k === 'vod' ? c.title + (c.episode > 0 ? ' · T' + c.season + ' E' + c.episode : '') : (c.k === 'url' ? 'Vídeo por link' : '');
+    if (nome) S.set(chaveRetomar(), { c, t: Math.floor(t), nome, em: Date.now() });
+  }
+  const lerRetomar = () => { const r = S.get(chaveRetomar(), null); return r && r.c && Date.now() - (r.em || 0) < 30 * 864e5 ? r : null; };
+  function fmtMin(n) { n = Math.max(0, Math.floor(n)); return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0'); }
+
+  // ajustes: cache, histórico, dados do aparelho e o app Android
+  async function tamanhoUsado() {
+    try { const e = await navigator.storage.estimate(); return (e.usage / 1048576).toFixed(1) + ' MB'; } catch (e) { return 'indisponível'; }
+  }
+  async function abrirAjustes() {
+    const m = $('modal'), box = $('modal-box');
+    box.innerHTML = '';
+    const uso = h('p', { class: 'msg left', text: 'Guardado neste aparelho: …' });
+    tamanhoUsado().then((t) => { uso.textContent = 'Guardado neste aparelho: ' + t + ' (listas de canais, filmes e séries para abrir mais rápido).'; });
+    const apk = h('a', { class: 'btn', href: 'app/CineCasal.apk', text: '📱 Baixar o app Android' });
+    fetch('app/versao.json').then((r) => r.json()).then((v) => { apk.textContent = '📱 Baixar o app Android (' + v.versionName + ')'; }).catch(() => {});
+    box.append(h('h3', { text: '⚙ Ajustes' }), uso,
+      h('button', { class: 'btn primary', text: '🧹 Limpar cache', async onclick() {
+        const antes = await tamanhoUsado();
+        try { await TVData.limparCache(); if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* segue */ }
+        const depois = await tamanhoUsado();
+        toast('Cache limpo ✔  (' + antes + ' → ' + depois + '). As listas serão baixadas de novo.');
+        uso.textContent = 'Guardado neste aparelho: ' + depois + '.';
+        if (['live', 'vod', 'search'].includes(aba)) render(aba);
+      } }),
+      h('button', { class: 'btn', text: 'Apagar histórico', onclick() { S.set('tvweb_hist', []); toast('Histórico apagado.'); if (aba === 'hist') render('hist'); } }),
+      h('button', { class: 'btn', text: 'Esquecer meu nome e as salas lembradas', onclick() {
+        try { Object.keys(localStorage).filter((k) => k === 'tvweb_name' || k.startsWith('tvweb_resume_')).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* sem armazenamento */ }
+        toast('Nome e salas lembradas apagados.');
+      } }),
+      apk,
+      h('div', { class: 'btns' }, h('button', { class: 'btn ghost', text: 'Fechar', onclick: fecharModal })));
+    m.classList.remove('hidden', 'wide');
+  }
+  $('cfg').onclick = abrirAjustes;
 
   // ---------------------------------------------------------- favoritos / histórico
   const mesma = (a, b) => a.kind === b.kind && a.title === b.title;
@@ -307,6 +388,7 @@
       erro.textContent = '';
       if (!n) { erro.textContent = 'Digite seu nome para entrar.'; nome.focus(); return; }
       if (!c) { erro.textContent = 'Digite o código da sala.'; return; }
+      if (criar) { try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* sem notificação */ } }
       btn.disabled = true; erro.textContent = 'Conectando… (se o servidor estiver dormindo, pode levar até 1 minuto)';
       try {
         await TVRoom.connect(n, c, criar, nomeSala.value.trim(), privada.checked);
@@ -320,7 +402,7 @@
     return h('div', { class: 'juntos' },
       h('h2', { text: 'Assistir juntos' }),
       h('p', { class: 'msg left', text: 'Escolha o nome que vai aparecer para os outros na sala (pode ser um apelido, com emoji). Ele fica salvo neste aparelho. Se alguém já usar o mesmo nome na sala, o seu vira "Nome (2)".' }),
-      h('p', { class: 'msg left', text: 'Crie uma sala e passe o código (ou o link) para as outras pessoas. Quem cria a sala escolhe o filme, a série ou o canal e controla o play, a pausa e o avançar: os outros acompanham, na mesma hora. Vale para quem usa o app Android, a Roku ou este site.' }),
+      h('p', { class: 'msg left longo', text: 'Crie uma sala e passe o código (ou o link) para as outras pessoas. Quem cria a sala escolhe o filme, a série ou o canal e controla o play, a pausa e o avançar: os outros acompanham, na mesma hora. Vale para quem usa o app Android, a Roku ou este site.' }),
       nome, nomeSala, codigo,
       h('label', { class: 'check' }, privada, ' Sala privada (não aparece na lista de salas ativas)'),
       h('div', { class: 'btns' }, criar, entrar), erro,
@@ -362,25 +444,34 @@
     if (c) atual = c.k === 'live' ? 'Canal: ' + c.name : c.k === 'url' ? 'Vídeo por link' : c.title + (c.episode > 0 ? '  ·  T' + c.season + ' E' + c.episode : '');
     const quem = (TVRoom.members || []).map((m) => (m.isHost ? '🎬 ' : '💗 ') + m.name).join('   ') || '—';
     const btns = h('div', { class: 'btns' });
+    const ret = TVRoom.host && !c ? lerRetomar() : null;
+    if (ret) btns.append(h('button', { class: 'btn primary', text: '▶ Continuar: ' + ret.nome + ' (' + fmtMin(ret.t) + ')', onclick: () => TVPlayer.openContent(ret.c, ret.t) }));
     if (c) btns.append(h('button', { class: 'btn primary', text: '▶ Abrir o vídeo da sala', onclick: () => TVPlayer.openContent(c, TVRoom.guestTime()) }));
     btns.append(
       h('button', { class: 'btn', text: 'Copiar link da sala', async onclick() {
         const link = location.origin + location.pathname + '?sala=' + encodeURIComponent(TVRoom.code);
         try { await navigator.clipboard.writeText(link); toast('Link copiado! Mande para quem vai assistir 💌'); } catch (e) { toast('Código da sala: ' + TVRoom.code); }
       } }),
+      h('button', { class: 'btn', text: '📲 Convidar', onclick: convidar }),
       h('button', { class: 'btn', text: '💌 Cartinha', onclick: cartinha }),
       h('button', { class: 'btn', text: '❤ Coração', onclick: () => TVRoom.heart() }),
+      TVVoice.suportado() ? h('button', { class: 'btn' + (TVVoice.on ? ' on' : ''), text: TVVoice.on ? '📞 Sair da voz' : '🎙 Falar com a sala', onclick: alternarVoz }) : null,
+      TVVoice.on ? h('button', { class: 'btn', text: TVVoice.mudo ? '🎙 Ligar microfone' : '🔇 Silenciar', onclick: () => TVVoice.alternarMudo() }) : null,
       TVRoom.host ? h('button', { class: 'btn danger', text: '🗑 Apagar sala', async onclick() {
         if (!confirm('Apagar a sala ' + TVRoom.code + ' para todos? Quem estiver nela será desconectado.')) return;
         try { await TVRoom.deleteRoom(); toast('Sala apagada.'); } catch (e) { toast(e.message); return; }
         atualizarEspera(); render('juntos');
       } }) : null,
       h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); render('juntos'); atualizarEspera(); } }));
+    const reacoes = h('div', { class: 'reacoes' }, ...REACOES.map((e) => h('button', { class: 'pbtn', text: e, onclick: () => TVRoom.react(e) })));
+    const naVoz = (TVRoom.members || []).filter((m) => m.voice).map((m) => m.name);
     return h('div', { class: 'juntos' },
       h('h2', { text: (TVRoom.title ? TVRoom.title + '  ·  ' : '') + 'Sala ' + TVRoom.code }),
       h('p', { class: 'msg left', text: TVRoom.host ? '🎬 Você controla o filme. Escolha qualquer filme, série ou canal nas outras abas: os outros abrem junto.' : '🍿 Quem criou a sala controla o filme. Quando escolher algo, abre aqui sozinho.' }),
       TVRoom.connected ? null : h('p', { class: 'err', text: 'Conexão perdida… tentando voltar.' }),
       h('p', { class: 'strong', text: 'Na sala: ' + quem }),
+      naVoz.length ? h('p', { class: 'msg left', text: '🎙 Na chamada de voz: ' + naVoz.join(', ') + (TVVoice.on ? '' : ' — use fone de ouvido para não dar eco.') }) : null,
+      reacoes,
       h('p', { text: 'Passando agora: ' + atual }), btns);
   }
 
@@ -415,6 +506,7 @@
     // Teclado do celular: o player acompanha a parte visível da tela (o filme fica acima do teclado, o chat logo abaixo).
     function ajustarTeclado() {
       const vv = window.visualViewport, pl = $('player');
+      pl.classList.toggle('digitando', !!vv && document.activeElement === $('chat-in') && vv.height < 380);
       if (!vv || pl.classList.contains('rot') || painel().classList.contains('hidden') || vv.height > window.innerHeight - 60) {
         pl.style.height = ''; pl.style.top = ''; pl.style.bottom = ''; return;
       }
@@ -440,6 +532,8 @@
     function iniciar() {
       $('chat-x').onclick = fechar;
       $('chat-form').onsubmit = (e) => { e.preventDefault(); const v = $('chat-in').value.trim(); if (v) { TVRoom.chat(v); $('chat-in').value = ''; } };
+      $('chat-in').addEventListener('focus', () => setTimeout(ajustarTeclado, 300));
+      $('chat-in').addEventListener('blur', () => setTimeout(ajustarTeclado, 100));
       $('chat-in').addEventListener('keydown', (e) => e.stopPropagation()); // teclas do chat não viram atalhos do player
       // alargar arrastando a borda (com o player deitado pelo CSS, o eixo horizontal do chat é o vertical da tela)
       const grip = $('chat-grip');
@@ -483,9 +577,13 @@
         : 'Quem criou a sala não está aqui no momento. Quando voltar e escolher algo, abre aqui sozinho.' }),
       TVRoom.connected ? null : h('p', { class: 'err', text: 'Conexão perdida… tentando voltar.' }),
       h('p', { class: 'quem', text: (criador ? '🎬 ' + criador.name + '   ' : '') + outros }),
+      h('div', { class: 'reacoes' }, ...REACOES.map((e) => h('button', { class: 'pbtn', text: e, onclick: () => TVRoom.react(e) }))),
       h('div', { class: 'btns' },
+        h('button', { class: 'btn', text: '📲 Convidar', onclick: convidar }),
         h('button', { class: 'btn', text: '❤ Coração', onclick: () => TVRoom.heart() }),
         h('button', { class: 'btn', text: '💌 Cartinha', onclick: cartinha }),
+        TVVoice.suportado() ? h('button', { class: 'btn' + (TVVoice.on ? ' on' : ''), text: TVVoice.on ? '📞 Sair da voz' : '🎙 Falar com a sala', onclick: alternarVoz }) : null,
+        TVVoice.on ? h('button', { class: 'btn', text: TVVoice.mudo ? '🎙 Ligar microfone' : '🔇 Silenciar', onclick: () => TVVoice.alternarMudo() }) : null,
         h('button', { class: 'btn ghost', text: 'Sair da sala', onclick() { TVRoom.leave(); atualizarEspera(); render('juntos'); } }))));
   }
 
@@ -522,6 +620,9 @@
     members() { if (aba === 'juntos' && !TVPlayer.isOpen()) render('juntos'); atualizarEspera(); },
     chat(n, t) { if (!Chat.chegou(n, t)) toast('💌 ' + n + ': ' + t); },
     heart(n) { floatHeart(n); },
+    react(n, e) { floatHeart(n, e); },
+    entrou(n) { if (TVRoom.host) avisoDeEntrada(n); },
+    voice() { atualizarVoz(); },
     system(t) { toast(t); },
     connection(ok) { if (!ok) toast('Conexão perdida… tentando voltar 💫'); atualizarEspera(); },
   };
@@ -532,10 +633,14 @@
     versao: () => S.get('tvweb_versao', 'dub'),
     setVersao: (v) => S.set('tvweb_versao', v),
     cartinha,
+    convidar,
+    voz: alternarVoz,
+    guardarRetomar,
     chat: () => Chat.alternar(),
     onClose() { Chat.fechar(); if (aba === 'vod' || aba === 'hist' || aba === 'juntos') render(aba); atualizarEspera(); },
   };
 
   $('modal').addEventListener('click', (e) => { if (e.target === $('modal')) fecharModal(); });
+  fetch('/api/rooms').catch(() => {}); // acorda o servidor (plano grátis dorme) enquanto a pessoa ainda está escolhendo
   render(new URLSearchParams(location.search).get('sala') ? 'juntos' : 'live');
 })();
