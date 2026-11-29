@@ -104,8 +104,11 @@ input.busca { width:100%; font-size:20px; padding:14px 16px; margin-bottom:14px;
 }
 
 /* ---- chat da sala dentro do player ---- */
-#chat { --chatw:300px; z-index:7; position:absolute; top:64px; bottom:76px; right:0; width:var(--chatw); max-width:70%; display:flex; flex-direction:column; background:rgba(11,14,20,.88); border-left:1px solid #2a3142; border-radius:14px 0 0 14px; }
+/* O chat NÃO cobre o filme: com o chat aberto o vídeo encolhe para o lado (deitado) ou para cima (em pé). */
+#player { --chatw:300px; --chath:46%; }
+#chat { z-index:7; position:absolute; top:64px; bottom:76px; right:0; width:min(var(--chatw), 70%); display:flex; flex-direction:column; background:rgba(11,14,20,.92); border-left:1px solid #2a3142; border-radius:14px 0 0 14px; }
 #chat.hidden { display:none; }
+#player.chat-on #vid { width:calc(100% - min(var(--chatw), 70%)); }
 #chat-grip { position:absolute; left:-8px; top:0; bottom:0; width:16px; cursor:ew-resize; touch-action:none; z-index:2; }
 #chat-grip::after { content:''; position:absolute; left:6px; top:50%; width:4px; height:44px; margin-top:-22px; border-radius:4px; background:#4a5570; }
 #chat-head { display:flex; align-items:center; justify-content:space-between; padding:8px 10px 6px 14px; }
@@ -118,5 +121,11 @@ input.busca { width:100%; font-size:20px; padding:14px 16px; margin-bottom:14px;
 #chat-form { display:flex; gap:6px; padding:8px 10px 10px; }
 #chat-form input { flex:1; min-width:0; font-size:16px; }
 #chat-n { background:#ff4d7d; border-radius:999px; font-size:11px; padding:1px 6px; margin-left:6px; }
-/* em pé (celular): o chat sobe como uma gaveta embaixo */
-@media (orientation:portrait) { #player:not(.rot) #chat { top:auto; left:0; right:0; width:auto; max-width:none; height:44%; bottom:70px; border-left:0; border-radius:14px 14px 0 0; border-top:1px solid #2a3142; } #player:not(.rot) #chat-grip { display:none; } }
+/* em pé (celular): o vídeo fica em cima e o chat embaixo, lado a lado na vertical — digitar não esconde o filme */
+@media (orientation:portrait) {
+  #player:not(.rot) #chat { top:auto; bottom:0; left:0; right:0; width:auto; height:var(--chath); border-left:0; border-radius:14px 14px 0 0; border-top:1px solid #2a3142; }
+  #player:not(.rot) #chat-grip { display:none; }
+  #player:not(.rot).chat-on #vid { width:100%; height:calc(100% - var(--chath)); }
+  #player:not(.rot).chat-on #p-bar { bottom:var(--chath); }
+  #player:not(.rot).chat-on #p-guest { bottom:calc(var(--chath) + 64px); }
+}
