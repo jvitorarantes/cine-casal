@@ -45,7 +45,7 @@ setInterval(salvarUso, 5000).unref();
 process.on('exit', () => { try { if (usoSujo) fs.writeFileSync(RELAY_ARQ, JSON.stringify(uso)); } catch (e) {} });
 app.get('/api/relay/uso', (req, res) => {
   rolarMes();
-  res.set('cache-control', 'no-store').json({ mes: uso.mes, usadoMB: Math.round(uso.bytes / 1048576), limiteMB: RELAY_LIMITE_MB, bloqueado: relayBloqueado() });
+  res.set('cache-control', 'no-store').json({ mes: uso.mes, usadoMB: Math.round(uso.bytes / 1048576), limiteMB: RELAY_LIMITE_MB, bloqueado: relayBloqueado(), ativo: !!process.env.RELAY_ATIVO });
 });
 
 // Quais servidores do catálogo aceitam https de verdade (certificado válido)? Esses tocam direto, sem gastar a banda do Render.
@@ -74,6 +74,7 @@ const hostPermitido = (h) => RELAY_HOSTS.some((p) => h === p || h.endsWith('.' +
 const ipInterno = (ip) => /^(10\.|127\.|0\.|192\.168\.|169\.254\.)/.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || ip === '::1' || /^(f[cd]|fe80)/i.test(ip);
 
 app.get('/api/relay', async (req, res) => {
+  if (!process.env.RELAY_ATIVO) return res.status(403).send('Repasse desligado.');
   let u;
   try { u = new URL(String(req.query.u || '')); } catch (e) { return res.status(400).send('Endereço inválido.'); }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return res.status(400).send('Só http/https.');
