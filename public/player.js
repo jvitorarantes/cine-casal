@@ -333,10 +333,13 @@
   function onFail() {
     if (!st || !st.srcs.length) return;
     if (st.srcIdx + 1 < st.srcs.length) { st.srcIdx++; tocar(st.srcs[st.srcIdx], video.currentTime > 5 ? video.currentTime : st.startSec); return; }
+    fetch('/api/relay/uso').then((r) => r.json()).catch(() => null).then((u) => {
+    if (u && u.bloqueado) { showWarn('<b>O limite mensal de vídeos pelo site foi atingido.</b><br>Volta a funcionar no começo do mês. Enquanto isso, use o <b>app Android</b> ou a <b>Roku</b>.<br><button id="w-ok" class="btn">Voltar</button>'); $('w-ok').onclick = () => P.close(); return; }
     showWarn('<b>Não foi possível tocar esta fonte no navegador.</b><br>O servidor do vídeo pode não permitir reprodução em página web, ou o link caiu.'
       + (st.srcs.length > 1 ? '<br>Use <b>Fonte</b> para tentar outra.' : '') + '<br>O app Android e a Roku não têm essa restrição.'
       + '<br><button id="w-ok" class="btn">Voltar</button>');
     $('w-ok').onclick = () => P.close();
+    });
   }
 
   // ------------------------------------------------------------- menus
