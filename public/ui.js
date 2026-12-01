@@ -74,6 +74,7 @@
     tamanhoUsado().then((t) => { uso.textContent = 'Guardado neste aparelho: ' + t + ' (listas de canais, filmes e séries para abrir mais rápido).'; });
     const relay = h('p', { class: 'msg left', text: 'Vídeos repassados pelo servidor neste mês: …' });
     fetch('/api/relay/uso').then((r) => r.json()).then((u) => {
+      if (!u.ativo) { relay.remove(); return; }
       relay.textContent = 'Vídeos repassados pelo servidor neste mês: ' + u.usadoMB + ' MB' + (u.limiteMB > 0 ? ' de ' + u.limiteMB + ' MB' : ' (sem limite)') + (u.bloqueado ? ' — limite atingido, só volta no próximo mês.' : '.');
     }).catch(() => { relay.remove(); });
     const apk = h('a', { class: 'btn', href: 'app/CineCasal.apk', text: '📱 Baixar o app Android' });

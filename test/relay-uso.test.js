@@ -2,6 +2,7 @@
 const os = require('os'), path = require('path'), fs = require('fs');
 process.env.RELAY_HOSTS = '127.0.0.1';
 process.env.RELAY_PERMITIR_INTERNO = '1';
+process.env.RELAY_ATIVO = '1';
 process.env.RELAY_LIMITE_MB = '1';
 process.env.RELAY_HTTPS_FAKE = 'encontreaquix.org, outro.test';
 process.env.RELAY_ARQ = path.join(os.tmpdir(), 'relay-uso-teste-' + process.pid + '.json');

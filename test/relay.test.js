@@ -1,6 +1,7 @@
 // Testes do repasse de vídeo http -> https (/api/relay)
 process.env.RELAY_HOSTS = '127.0.0.1';
 process.env.RELAY_PERMITIR_INTERNO = '1';
+process.env.RELAY_ATIVO = '1';
 process.env.RELAY_MAX = '2';
 const assert = require('assert');
 const http = require('http');
