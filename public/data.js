@@ -54,11 +54,24 @@
 
   // O navegador bloqueia vídeo http numa página https. As fontes http passam pelo servidor (/api/relay), que as entrega por https;
   // as https tocam direto e vêm primeiro. (Em página http, tudo toca direto.)
+  // Servidores que aceitam https de verdade: o http dessas fontes vira https e toca direto (sem gastar a banda do servidor).
+  let httpsOk = new Set();
+  if (location.protocol === 'https:' && typeof fetch === 'function') {
+    fetch('/api/fontes-https').then((r) => r.json()).then((j) => { httpsOk = new Set((j.hosts || []).map((h) => String(h).toLowerCase())); }).catch(() => {});
+  }
   function paraWeb(urls) {
     if (location.protocol !== 'https:') return urls;
     const diretas = urls.filter((u) => /^https:\/\//i.test(u));
-    const relay = urls.filter((u) => /^http:\/\//i.test(u) && !/\.m3u8(\?|$)/i.test(u)).map((u) => location.origin + '/api/relay?u=' + encodeURIComponent(u));
-    return diretas.concat(relay);
+    const http = urls.filter((u) => /^http:\/\//i.test(u) && !/\.m3u8(\?|$)/i.test(u));
+    const subidas = [];
+    const relay = [];
+    for (const u of http) {
+      let h = '';
+      try { h = new URL(u).hostname.toLowerCase(); } catch (e) { /* ignora */ }
+      if (h && httpsOk.has(h)) subidas.push(u.replace(/^http:/i, 'https:'));
+      relay.push(location.origin + '/api/relay?u=' + encodeURIComponent(u));
+    }
+    return diretas.concat(subidas, relay);
   }
 
   // ---------------------------------------------------------------- Canais

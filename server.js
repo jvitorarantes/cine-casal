@@ -4,6 +4,9 @@ const http = require('http');
 const https = require('https');
 const net = require('net');
 const dns = require('dns').promises;
+const fs = require('fs');
+const os = require('os');
+const tls = require('tls');
 const express = require('express');
 const { Server } = require('socket.io');
 
@@ -26,6 +29,47 @@ const RELAY_HOSTS = (process.env.RELAY_HOSTS || 'dbonline.tech-cdn.top,encontrea
   .split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
 const RELAY_MAX = Number(process.env.RELAY_MAX || 8);
 let relayAtivos = 0;
+
+// Contador mensal de bytes repassados + teto (o plano gratuito do Render suspende o site inteiro se a banda acabar).
+// RELAY_LIMITE_MB=0 desliga o teto. O arquivo fica no disco temporário do Render: se o servidor reiniciar pode zerar (melhor esforço).
+const RELAY_LIMITE_MB = Number(process.env.RELAY_LIMITE_MB === undefined ? 3072 : process.env.RELAY_LIMITE_MB);
+const RELAY_ARQ = process.env.RELAY_ARQ || path.join(os.tmpdir(), 'cinecasal-relay.json');
+const mesAtual = () => new Date().toISOString().slice(0, 7);
+let uso = { mes: mesAtual(), bytes: 0 };
+try { const d = JSON.parse(fs.readFileSync(RELAY_ARQ, 'utf8')); if (d && d.mes === uso.mes && d.bytes > 0) uso = d; } catch (e) { /* primeiro uso */ }
+let usoSujo = false;
+const rolarMes = () => { if (uso.mes !== mesAtual()) uso = { mes: mesAtual(), bytes: 0 }; };
+const relayBloqueado = () => { rolarMes(); return RELAY_LIMITE_MB > 0 && uso.bytes >= RELAY_LIMITE_MB * 1048576; };
+const salvarUso = () => { if (!usoSujo) return; usoSujo = false; fs.writeFile(RELAY_ARQ, JSON.stringify(uso), () => {}); };
+setInterval(salvarUso, 5000).unref();
+process.on('exit', () => { try { if (usoSujo) fs.writeFileSync(RELAY_ARQ, JSON.stringify(uso)); } catch (e) {} });
+app.get('/api/relay/uso', (req, res) => {
+  rolarMes();
+  res.set('cache-control', 'no-store').json({ mes: uso.mes, usadoMB: Math.round(uso.bytes / 1048576), limiteMB: RELAY_LIMITE_MB, bloqueado: relayBloqueado() });
+});
+
+// Quais servidores do catálogo aceitam https de verdade (certificado válido)? Esses tocam direto, sem gastar a banda do Render.
+const httpsCache = { em: 0, hosts: [], promessa: null };
+const testarTls = (host) => new Promise((ok) => {
+  const sock = tls.connect({ host, port: 443, servername: host, timeout: 4000 }, () => { const v = sock.authorized; sock.destroy(); ok(v); });
+  sock.on('timeout', () => { sock.destroy(); ok(false); });
+  sock.on('error', () => ok(false));
+});
+async function hostsHttps() {
+  if (process.env.RELAY_HTTPS_FAKE !== undefined) return process.env.RELAY_HTTPS_FAKE.split(',').map((h) => h.trim()).filter(Boolean);
+  if (Date.now() - httpsCache.em < 6 * 3600 * 1000) return httpsCache.hosts;
+  if (!httpsCache.promessa) {
+    httpsCache.promessa = Promise.all(RELAY_HOSTS.filter((h) => !net.isIP(h)).map(async (h) => ((await testarTls(h)) ? h : null)))
+      .then((r) => { httpsCache.hosts = r.filter(Boolean); httpsCache.em = Date.now(); })
+      .finally(() => { httpsCache.promessa = null; });
+  }
+  await httpsCache.promessa;
+  return httpsCache.hosts;
+}
+app.get('/api/fontes-https', async (req, res) => {
+  const hosts = await hostsHttps().catch(() => []);
+  res.set('cache-control', 'public, max-age=3600').json({ hosts });
+});
 const hostPermitido = (h) => RELAY_HOSTS.some((p) => h === p || h.endsWith('.' + p));
 const ipInterno = (ip) => /^(10\.|127\.|0\.|192\.168\.|169\.254\.)/.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || ip === '::1' || /^(f[cd]|fe80)/i.test(ip);
 
@@ -38,6 +82,7 @@ app.get('/api/relay', async (req, res) => {
     const ip = net.isIP(u.hostname) ? { address: u.hostname } : await dns.lookup(u.hostname).catch(() => null);
     if (!ip || ipInterno(ip.address)) return res.status(403).send('Endereço não permitido.');
   }
+  if (relayBloqueado()) return res.status(429).set('Retry-After', '3600').send('Limite mensal de repasse atingido.');
   if (relayAtivos >= RELAY_MAX) return res.status(503).set('Retry-After', '5').send('Muitos vídeos ao mesmo tempo. Tente de novo em instantes.');
   relayAtivos++;
   let contado = true;
@@ -63,6 +108,8 @@ app.get('/api/relay', async (req, res) => {
       if (!r.headers['accept-ranges']) res.setHeader('accept-ranges', 'bytes');
       res.setHeader('access-control-allow-origin', '*');
       res.setHeader('cache-control', 'no-store');
+      res.setHeader('x-relay-destino', url.protocol + '//' + url.host);
+      r.on('data', (c) => { rolarMes(); uso.bytes += c.length; usoSujo = true; });
       r.on('error', () => res.destroy());
       r.pipe(res);
     });

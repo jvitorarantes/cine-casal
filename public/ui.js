@@ -72,9 +72,13 @@
     box.innerHTML = '';
     const uso = h('p', { class: 'msg left', text: 'Guardado neste aparelho: …' });
     tamanhoUsado().then((t) => { uso.textContent = 'Guardado neste aparelho: ' + t + ' (listas de canais, filmes e séries para abrir mais rápido).'; });
+    const relay = h('p', { class: 'msg left', text: 'Vídeos repassados pelo servidor neste mês: …' });
+    fetch('/api/relay/uso').then((r) => r.json()).then((u) => {
+      relay.textContent = 'Vídeos repassados pelo servidor neste mês: ' + u.usadoMB + ' MB' + (u.limiteMB > 0 ? ' de ' + u.limiteMB + ' MB' : ' (sem limite)') + (u.bloqueado ? ' — limite atingido, só volta no próximo mês.' : '.');
+    }).catch(() => { relay.remove(); });
     const apk = h('a', { class: 'btn', href: 'app/CineCasal.apk', text: '📱 Baixar o app Android' });
     fetch('app/versao.json').then((r) => r.json()).then((v) => { apk.textContent = '📱 Baixar o app Android (' + v.versionName + ')'; }).catch(() => {});
-    box.append(h('h3', { text: '⚙ Ajustes' }), uso,
+    box.append(h('h3', { text: '⚙ Ajustes' }), uso, relay,
       h('button', { class: 'btn primary', text: '🧹 Limpar cache', async onclick() {
         const antes = await tamanhoUsado();
         try { await TVData.limparCache(); if ('caches' in window) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* segue */ }

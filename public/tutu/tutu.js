@@ -334,7 +334,9 @@
   function falhou() {
     if (!atual) return;
     if (atual.i + 1 < atual.urls.length) { atual.i++; tocar(atual.urls[atual.i], video.currentTime > 5 ? video.currentTime : atual.inicio); return; }
-    status('Ops! Esse vídeo não quis abrir 😢\nToque em "🔄 Outro" para tentar de novo.');
+    fetch('/api/relay/uso').then((r) => r.json()).catch(() => null).then((u) => {
+      status(u && u.bloqueado ? 'Os vídeos pelo site descansam até o mês que vem 😴\nUse o app Tutu TV no celular!' : 'Ops! Esse vídeo não quis abrir 😢\nToque em "🔄 Outro" para tentar de novo.');
+    });
   }
   function outro() {
     if (!atual || atual.urls.length < 2) { aviso('Só tem esse jeito de assistir 😊'); return; }
