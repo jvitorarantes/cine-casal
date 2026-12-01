@@ -17,7 +17,8 @@ const ROOM_SWEEP_MS = Number(process.env.ROOM_SWEEP_MS) || 30 * 1000;
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+// Pings mais folgados: redes de celular travam por alguns segundos sem que a conexão tenha realmente caído.
+const io = new Server(server, { pingInterval: 20000, pingTimeout: 45000 });
 
 app.use(express.static(path.join(__dirname, 'public')));
 
