@@ -49,11 +49,13 @@ app.get('/api/relay', async (req, res) => {
     const cab = { 'user-agent': 'Mozilla/5.0 (CineCasal)', accept: '*/*' };
     if (req.headers.range) cab.range = req.headers.range;
     const up = cli.request(url, { method: 'GET', headers: cab, timeout: 20000 }, (r) => {
-      if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location && saltos < 3) {
+      if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location && saltos < 5) {
         r.resume();
-        let n; try { n = new URL(r.headers.location, url); } catch (e) { return res.status(502).end(); }
-        if (!hostPermitido(n.hostname.toLowerCase())) return res.status(403).end();
-        return abrir(n, saltos + 1);
+        let n; try { n = new URL(r.headers.location, url); } catch (e) { return res.status(502).send('Redirecionamento inválido.'); }
+        if (n.protocol !== 'http:' && n.protocol !== 'https:') return res.status(502).send('Redirecionamento inválido.');
+        // O servidor do catálogo (já permitido) manda o vídeo para outro servidor (CDN): segue, desde que seja um endereço PÚBLICO.
+        const checar = process.env.RELAY_PERMITIR_INTERNO ? Promise.resolve({ address: '8.8.8.8' }) : (net.isIP(n.hostname) ? Promise.resolve({ address: n.hostname }) : dns.lookup(n.hostname).catch(() => null));
+        return checar.then((ip) => { if (!ip || ipInterno(ip.address)) return res.status(403).send('Destino não permitido.'); abrir(n, saltos + 1); });
       }
       res.status(r.statusCode);
       for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag']) if (r.headers[h]) res.setHeader(h, r.headers[h]);

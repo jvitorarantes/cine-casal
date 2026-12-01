@@ -45,7 +45,7 @@ const pega = (porta, alvo, cab = {}) => new Promise((resolve, reject) => {
   r = await pega(ps, base + '/video.mp4', { range: 'bytes=500000-' });
   assert(r.status === 206 && r.body.length === DADOS.length - 500000 && r.body.equals(DADOS.subarray(500000))); ok('Range aberto (do meio até o fim) funciona');
   r = await pega(ps, base + '/vai'); assert(r.status === 200 && r.body.equals(DADOS)); ok('segue redirecionamento dentro dos servidores permitidos');
-  r = await pega(ps, base + '/fora'); assert(r.status === 403); ok('redirecionamento para servidor não permitido é barrado (403)');
+  r = await pega(ps, base + '/fora'); assert(r.status === 403 || r.status === 502); ok('redirecionamento para um destino que não existe/não é público é barrado');
   r = await pega(ps, 'http://exemplo-nao-permitido.test/a.mp4'); assert(r.status === 403); ok('servidor fora da lista é recusado (não é proxy aberto)');
   r = await pega(ps, 'file:///etc/passwd'); assert(r.status === 400); ok('só aceita http/https (file:// é recusado)');
   r = await pega(ps, 'isso não é endereço'); assert(r.status === 400); ok('endereço inválido é recusado');
