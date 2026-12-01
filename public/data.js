@@ -52,6 +52,15 @@
 
   const isHttps = (u) => /^https:\/\//i.test(u);
 
+  // O navegador bloqueia vídeo http numa página https. As fontes http passam pelo servidor (/api/relay), que as entrega por https;
+  // as https tocam direto e vêm primeiro. (Em página http, tudo toca direto.)
+  function paraWeb(urls) {
+    if (location.protocol !== 'https:') return urls;
+    const diretas = urls.filter((u) => /^https:\/\//i.test(u));
+    const relay = urls.filter((u) => /^http:\/\//i.test(u) && !/\.m3u8(\?|$)/i.test(u)).map((u) => location.origin + '/api/relay?u=' + encodeURIComponent(u));
+    return diretas.concat(relay);
+  }
+
   // ---------------------------------------------------------------- Canais
   const RESTRITO = /(^|[^a-z0-9])(adult|adulto|adultos|xxx|porn|porno|sexo|sex|erotic|erotico|erótico|hentai)([^a-z0-9]|$)|\+18|18\+/;
   const MORTOS = ['146.0.32.89', 'governosptx.org', 'desativado.invalid', 'playercdnx.workers.dev', '45.162.64.114',
@@ -404,6 +413,6 @@
 
   window.TVData = {
     CATS, CAT_NOMES, isHttps, loadChannels, loadIndex, loadFiltros, rows, filtrar, buscar, normalizar,
-    blocoSerie, episodios, resolverFilme, resolverEpisodio, limparCache, get, FILMES, CANAIS,
+    blocoSerie, episodios, resolverFilme, resolverEpisodio, limparCache, get, FILMES, CANAIS, paraWeb,
   };
 })();

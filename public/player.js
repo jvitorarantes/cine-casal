@@ -248,9 +248,9 @@
     $('p-title').textContent = (st.index + 1) + '  ' + ch.name;
     anunciar(TVRoom.contentLive(ch.name));
     P.hooks.history({ kind: 'channel', title: ch.name, poster: ch.logo || '' });
-    const https = ch.sources.filter((s) => TVData.isHttps(s.url));
-    if (!https.length) { avisoHttp(ch.sources.length); return; }
-    st.srcs = https.map((s) => s.url); st.srcIdx = 0;
+    const boas = TVData.paraWeb(ch.sources.map((s) => s.url));
+    if (!boas.length) { avisoHttp(ch.sources.length); return; }
+    st.srcs = boas; st.srcIdx = 0;
     tocar(st.srcs[0], 0);
   }
 
@@ -275,18 +275,19 @@
       if (my !== gen || !st) return;
     }
     if (!res.urls.length) { showWarn('<b>Nenhuma fonte encontrada</b> para este título.<br><button id="w-ok" class="btn">Voltar</button>'); $('w-ok').onclick = () => P.close(); return; }
-    const https = res.urls.filter(TVData.isHttps);
+    const https = TVData.paraWeb(res.urls);
     if (!https.length) { avisoHttp(res.urls.length); return; }
     if (!res.hasPref) P.hooks.toast('Sem versão ' + (st.versao === 'dub' ? 'dublada' : 'legendada') + ' deste título: tocando a outra.');
-    st.srcs = https; st.srcIdx = 0; st.blockedHttp = res.urls.length - https.length;
+    st.srcs = https; st.srcIdx = 0; st.blockedHttp = Math.max(0, res.urls.length - https.length);
     tocar(https[0], st.startSec);
   }
 
   function carregarUrl() {
     $('p-title').textContent = titulo();
-    if (!TVData.isHttps(st.url)) { avisoHttp(1); return; }
-    st.srcs = [st.url]; st.srcIdx = 0;
-    tocar(st.url, st.startSec);
+    const boas = TVData.paraWeb([st.url]);
+    if (!boas.length) { avisoHttp(1); return; }
+    st.srcs = boas; st.srcIdx = 0;
+    tocar(boas[0], st.startSec);
   }
 
   function avisoHttp(n) {
@@ -369,10 +370,10 @@
     setStatus('Trocando para ' + (nova === 'dub' ? 'dublado' : 'legendado') + '…');
     const res = st.vod.series ? await TVData.resolverEpisodio(st.vod, st.bloco, st.season, st.episode, nova) : await TVData.resolverFilme(st.vod, nova);
     setStatus('');
-    const https = res.urls.filter(TVData.isHttps);
+    const https = TVData.paraWeb(res.urls);
     if (!res.hasPref || !https.length) { P.hooks.toast('Este título não tem versão ' + (nova === 'dub' ? 'dublada' : 'legendada') + ' que toque no navegador.'); return; }
     st.versao = nova; P.hooks.setVersao(nova); atualizarVersaoBtn();
-    st.srcs = https; st.srcIdx = 0; st.blockedHttp = res.urls.length - https.length;
+    st.srcs = https; st.srcIdx = 0; st.blockedHttp = Math.max(0, res.urls.length - https.length);
     tocar(https[0], pos);
   }
 
