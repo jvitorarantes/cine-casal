@@ -320,8 +320,7 @@
   video.addEventListener('ended', () => { if (atual && atual.v) { const v = atual.v; registrar({ k: 'vod', title: v.title, poster: v.poster, series: !!v.series, season: atual.s || 0, episode: atual.e || 0, letter: v.letter || '', category: v.category || 'kids', year: v.year || '', pos: 0, dur: 0 }); } if (atual && atual.v && atual.v.series) proximoEpisodio(); });
 
   function usaveis(urls) {
-    if (location.protocol !== 'https:') return urls;
-    return urls.filter((u) => TVData.isHttps(u));   // o navegador bloqueia vídeo http numa página https
+    return TVData.paraWeb(urls);   // https direto; http passa pelo servidor (o navegador bloqueia vídeo http numa página https)
   }
   function iniciar(urls, info) {
     const boas = usaveis(urls);

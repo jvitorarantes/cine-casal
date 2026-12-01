@@ -1,6 +1,9 @@
 const path = require('path');
 const crypto = require('crypto');
 const http = require('http');
+const https = require('https');
+const net = require('net');
+const dns = require('dns').promises;
 const express = require('express');
 const { Server } = require('socket.io');
 
@@ -14,6 +17,62 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 app.use(express.static(path.join(__dirname, 'public')));
+
+// ------------------------------------------------------------------ repasse de vídeo http -> https
+// O navegador (iPhone, PC...) bloqueia vídeo http dentro de uma página https. As fontes http do catálogo passam por aqui:
+// o servidor busca o vídeo e entrega por https, com suporte a Range (avançar/voltar). NÃO é um proxy aberto: só aceita os
+// servidores do catálogo (RELAY_HOSTS), só GET, nunca endereços internos e com limite de conexões ao mesmo tempo.
+const RELAY_HOSTS = (process.env.RELAY_HOSTS || 'dbonline.tech-cdn.top,encontreaquix.org,64.31.23.207,fenixflix.fenixhub.online,oneplayer.site,vdcdpstop.lat,aponteiecair.lat')
+  .split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
+const RELAY_MAX = Number(process.env.RELAY_MAX || 8);
+let relayAtivos = 0;
+const hostPermitido = (h) => RELAY_HOSTS.some((p) => h === p || h.endsWith('.' + p));
+const ipInterno = (ip) => /^(10\.|127\.|0\.|192\.168\.|169\.254\.)/.test(ip) || /^172\.(1[6-9]|2\d|3[01])\./.test(ip) || ip === '::1' || /^(f[cd]|fe80)/i.test(ip);
+
+app.get('/api/relay', async (req, res) => {
+  let u;
+  try { u = new URL(String(req.query.u || '')); } catch (e) { return res.status(400).send('Endereço inválido.'); }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return res.status(400).send('Só http/https.');
+  if (!hostPermitido(u.hostname.toLowerCase())) return res.status(403).send('Servidor de vídeo não permitido.');
+  if (!process.env.RELAY_PERMITIR_INTERNO) {
+    const ip = net.isIP(u.hostname) ? { address: u.hostname } : await dns.lookup(u.hostname).catch(() => null);
+    if (!ip || ipInterno(ip.address)) return res.status(403).send('Endereço não permitido.');
+  }
+  if (relayAtivos >= RELAY_MAX) return res.status(503).set('Retry-After', '5').send('Muitos vídeos ao mesmo tempo. Tente de novo em instantes.');
+  relayAtivos++;
+  let contado = true;
+  const soltar = () => { if (contado) { contado = false; relayAtivos--; } };
+  res.on('close', soltar);
+
+  const abrir = (url, saltos) => {
+    const cli = url.protocol === 'https:' ? https : http;
+    const cab = { 'user-agent': 'Mozilla/5.0 (CineCasal)', accept: '*/*' };
+    if (req.headers.range) cab.range = req.headers.range;
+    const up = cli.request(url, { method: 'GET', headers: cab, timeout: 20000 }, (r) => {
+      if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location && saltos < 3) {
+        r.resume();
+        let n; try { n = new URL(r.headers.location, url); } catch (e) { return res.status(502).end(); }
+        if (!hostPermitido(n.hostname.toLowerCase())) return res.status(403).end();
+        return abrir(n, saltos + 1);
+      }
+      res.status(r.statusCode);
+      for (const h of ['content-type', 'content-length', 'content-range', 'accept-ranges', 'last-modified', 'etag']) if (r.headers[h]) res.setHeader(h, r.headers[h]);
+      if (!/^video\//i.test(String(r.headers['content-type'] || '')) && /\.mp4(\?|$)/i.test(url.pathname)) res.setHeader('content-type', 'video/mp4');
+      if (!r.headers['accept-ranges']) res.setHeader('accept-ranges', 'bytes');
+      res.setHeader('access-control-allow-origin', '*');
+      res.setHeader('cache-control', 'no-store');
+      r.on('error', () => res.destroy());
+      r.pipe(res);
+    });
+    up.on('timeout', () => up.destroy(new Error('tempo esgotado')));
+    up.on('error', () => { if (!res.headersSent) res.status(502).send('Não consegui abrir o vídeo.'); else res.destroy(); });
+    res.on('close', () => up.destroy());
+    up.end();
+  };
+  abrir(u, 0);
+});
+
+
 
 // Resumo do que a sala está passando (para a lista de salas ativas).
 function resumoConteudo(c) {

@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node test/tv-rooms.test.js"
+    "test": "node test/tv-rooms.test.js && node test/relay.test.js"
   },
   "repository": {
     "type": "git",
