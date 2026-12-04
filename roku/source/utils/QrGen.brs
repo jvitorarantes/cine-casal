@@ -524,7 +524,7 @@ sub QrRenderToGroup(container as Object, qrText as String, totalSizePx as Intege
                 rect.translation = [offsetPx + (runStart + quietModules) * modSize, offsetPx + (r + quietModules) * modSize]
                 rect.width = (c - runStart) * modSize
                 rect.height = modSize
-                rect.color = "#0B0E14"
+                rect.color = "#090B12"
             else
                 c = c + 1
             end if

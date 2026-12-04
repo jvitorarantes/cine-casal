@@ -14,7 +14,7 @@
       id="radiosRows"
       itemComponentName="PosterItem"
       translation="[100, 430]"
-      itemSize="[1820, 480]"
+      itemSize="[1540, 480]"
       rowHeights="[480]"
       rowItemSize="[[272, 460]]"
       rowItemSpacing="[[32, 0]]"
@@ -36,46 +36,46 @@
       <Poster translation="[870, 36]" width="240" height="60" uri="pkg:/images/p_branca.9.png" blendColor="#FF4D4F" />
       <Label translation="[870, 36]" width="240" height="60" horizAlign="center" vertAlign="center" text="AO VIVO" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="28" /></Label>
       <Label id="radioName" translation="[870, 140]" width="960" height="280" maxLines="2" wrap="true" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="108" /></Label>
-      <Label id="radioGenre" translation="[870, 440]" width="960" color="#4FE3D0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="42" /></Label>
+      <Label id="radioGenre" translation="[870, 440]" width="960" color="#A78BFA"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="42" /></Label>
       <Group id="barras" translation="[870, 650]">
-        <Rectangle id="barra_0" translation="[0, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_1" translation="[20, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_2" translation="[40, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_3" translation="[60, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_4" translation="[80, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_5" translation="[100, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_6" translation="[120, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_7" translation="[140, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_8" translation="[160, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_9" translation="[180, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_10" translation="[200, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_11" translation="[220, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_12" translation="[240, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_13" translation="[260, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_14" translation="[280, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_15" translation="[300, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_16" translation="[320, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_17" translation="[340, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_18" translation="[360, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_19" translation="[380, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_20" translation="[400, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_21" translation="[420, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_22" translation="[440, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_23" translation="[460, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_24" translation="[480, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_25" translation="[500, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_26" translation="[520, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_27" translation="[540, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_28" translation="[560, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_29" translation="[580, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_30" translation="[600, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_31" translation="[620, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_32" translation="[640, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_33" translation="[660, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_34" translation="[680, 0]" width="12" height="20" color="#4FE3D0" />
-        <Rectangle id="barra_35" translation="[700, 0]" width="12" height="20" color="#4FE3D0" />
+        <Rectangle id="barra_0" translation="[0, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_1" translation="[20, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_2" translation="[40, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_3" translation="[60, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_4" translation="[80, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_5" translation="[100, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_6" translation="[120, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_7" translation="[140, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_8" translation="[160, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_9" translation="[180, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_10" translation="[200, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_11" translation="[220, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_12" translation="[240, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_13" translation="[260, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_14" translation="[280, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_15" translation="[300, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_16" translation="[320, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_17" translation="[340, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_18" translation="[360, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_19" translation="[380, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_20" translation="[400, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_21" translation="[420, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_22" translation="[440, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_23" translation="[460, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_24" translation="[480, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_25" translation="[500, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_26" translation="[520, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_27" translation="[540, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_28" translation="[560, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_29" translation="[580, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_30" translation="[600, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_31" translation="[620, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_32" translation="[640, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_33" translation="[660, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_34" translation="[680, 0]" width="12" height="20" color="#A78BFA" />
+        <Rectangle id="barra_35" translation="[700, 0]" width="12" height="20" color="#A78BFA" />
       </Group>
-      <Label translation="[0, 980]" width="1920" horizAlign="center" text="cima e baixo trocam de estação  ·  VOLTAR mostra todas as rádios" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" /></Label>
+      <Label translation="[0, 980]" width="1920" horizAlign="center" text="cima e baixo trocam de estação  ·  VOLTAR mostra todas as rádios" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" /></Label>
       <Timer id="barrasTimer" duration="0.2" repeat="true" />
     </Group>
 

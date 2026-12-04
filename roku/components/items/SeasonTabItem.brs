@@ -24,12 +24,12 @@ sub atualizar()
 
     if foc and sel then
         ' Focada e Selecionada: Destaque turquesa vibrante com texto escuro
-        m.bg.blendColor = "#4FE3D0"
-        m.rotulo.color = "#0b0e14"
+        m.bg.blendColor = "#A78BFA"
+        m.rotulo.color = "#090B12"
     else if foc then
         ' Focada pelo controle remoto (navegando entre abas)
         m.bg.blendColor = "#FFFFFF"
-        m.rotulo.color = "#0b0e14"
+        m.rotulo.color = "#090B12"
     else if sel then
         ' Selecionada (ativa), mas sem foco do controle
         m.bg.blendColor = "#0FA89A"

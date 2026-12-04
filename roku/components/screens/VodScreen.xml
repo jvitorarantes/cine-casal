@@ -17,8 +17,8 @@
     <RowList
       id="vodRowList"
       itemComponentName="PosterItem"
-      translation="[100, 430]"
-      itemSize="[1820, 480]"
+      translation="[28, 430]"
+      itemSize="[1600, 480]"
       rowHeights="[480]"
       rowItemSize="[[272, 460]]"
       rowItemSpacing="[[32, 0]]"
@@ -35,11 +35,11 @@
 
     <!-- Opções de um filtro (gênero, ano, idade, nota, ordem) -->
     <Group id="lista" visible="false">
-      <Rectangle width="1920" height="1080" color="#000000B0" />
-      <Poster translation="[560, 140]" width="800" height="800" uri="pkg:/images/p_branca.9.png" blendColor="#10141E" />
-      <Label id="listaTitulo" translation="[620, 180]" width="680" text="" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="40" /></Label>
-      <LabelList id="opcoes" translation="[620, 260]" itemSize="[680, 64]" numRows="10" vertFocusAnimationStyle="floatingFocus"
-        color="#D5DCE5" focusedColor="#0B0E14" focusBitmapUri="pkg:/images/p_branca.9.png">
+      <Rectangle translation="[-280, 0]" width="1920" height="1080" color="#000000B0" />
+      <Poster translation="[280, 140]" width="800" height="800" uri="pkg:/images/p_branca.9.png" blendColor="#10141E" />
+      <Label id="listaTitulo" translation="[340, 180]" width="680" text="" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="40" /></Label>
+      <LabelList id="opcoes" translation="[340, 260]" itemSize="[680, 64]" numRows="10" vertFocusAnimationStyle="floatingFocus"
+        color="#D5DCE5" focusedColor="#090B12" focusBitmapUri="pkg:/images/p_branca.9.png">
         <Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" />
         <Font role="focusedFont" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" />
       </LabelList>

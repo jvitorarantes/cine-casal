@@ -34,7 +34,7 @@ sub saudar()
     texto = "Boa noite"
     if h >= 5 and h < 12 then texto = "Bom dia"
     if h >= 12 and h < 18 then texto = "Boa tarde"
-    m.heroBanner.featuredItem = { title: texto, genres: "O que vamos assistir?", semFundo: true }
+    m.heroBanner.featuredItem = { title: texto, genres: "O que vamos assistir?", semFundo: true, eyebrow: "The Original TV" }
 end sub
 
 sub onFocusedChildChange()
@@ -201,7 +201,8 @@ sub aplicarDestaque()
             for each k in item
                 copia[k] = item[k]
             end for
-            copia.overview = "OK para retomar  •  Botao (*) para remover da lista"
+            copia.overview = "OK para retomar  •  Botão (*) para remover da lista"
+            copia.eyebrow = "Continuar assistindo"
             m.heroBanner.featuredItem = copia
         else
             m.heroBanner.featuredItem = item
@@ -210,7 +211,7 @@ sub aplicarDestaque()
         ch = selectedNode.rawChannel
         prog = ""
         if selectedNode.programTitle <> invalid then prog = "Agora: " + selectedNode.programTitle
-        m.heroBanner.featuredItem = { title: ch.name, overview: prog, genres: ch.category, semFundo: true }
+        m.heroBanner.featuredItem = { title: ch.name, overview: prog, genres: ch.category, semFundo: true, eyebrow: "Ao vivo agora" }
     end if
 end sub
 

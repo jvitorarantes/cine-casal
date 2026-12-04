@@ -13,7 +13,7 @@ sub init()
     ' em alguns aparelhos, letra branca sobre a caixa clara (não se via o que se digitava).
     if m.teclado.textEditBox <> invalid then
         m.teclado.textEditBox.backgroundUri = "pkg:/images/p_branca.9.png"
-        m.teclado.textEditBox.textColor = "0x11161EFF"
+        m.teclado.textEditBox.textColor = "0x151824FF"
         m.teclado.textEditBox.hintTextColor = "0x6B7280FF"
     end if
     m.botoes = m.top.findNode("botoes")
@@ -363,7 +363,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         m.top.focusUpRequested = true
         return true
     else if key = "left" then
-        return true
+        return false ' sobe para o menu lateral (MainScene)
     else if key = "back" then
         return false
     end if

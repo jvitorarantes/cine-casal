@@ -8,6 +8,7 @@ sub init()
     m.titleLabel = m.top.findNode("titleLabel")
     m.genreLabel = m.top.findNode("genreLabel")
     m.overviewLabel = m.top.findNode("overviewLabel")
+    m.eyebrowLabel = m.top.findNode("eyebrowLabel")
 end sub
 
 function textoDe(item as Object, campo as String) as String
@@ -21,6 +22,9 @@ sub onItemChange()
     if item = invalid then return
 
     m.titleLabel.text = textoDe(item, "title")
+    eyebrow = textoDe(item, "eyebrow")
+    if eyebrow = "" then eyebrow = "Destaque do catálogo"
+    m.eyebrowLabel.text = UCase(eyebrow)
     m.top.findNode("veu").visible = item.semFundo <> true
     if item.semFundo = true then
         m.backdropPoster.uri = ""
@@ -31,9 +35,9 @@ sub onItemChange()
     end if
 
     dados = []
-    if textoDe(item, "rating") <> "" then dados.Push("★ " + textoDe(item, "rating"))
     if textoDe(item, "year") <> "" then dados.Push(textoDe(item, "year"))
     if textoDe(item, "genres") <> "" then dados.Push(textoDe(item, "genres"))
+    if textoDe(item, "rating") <> "" then dados.Push("★ " + textoDe(item, "rating"))
     m.genreLabel.text = dados.Join("  ·  ")
     m.overviewLabel.text = textoDe(item, "overview")
 end sub

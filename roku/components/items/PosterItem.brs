@@ -64,7 +64,7 @@ sub modoEvento(item as Object)
     selo.vertAlign = "center"
     novoPoster(g, 70, 90, 140, 140, item.casa).loadDisplayMode = "scaleToFit"
     novoPoster(g, 318, 90, 140, 140, item.fora).loadDisplayMode = "scaleToFit"
-    x = novoRotulo(g, 210, 90, 108, 140, "#A8B4C0", 48, "Medium", "x")
+    x = novoRotulo(g, 210, 90, 108, 140, "#A2A5B5", 48, "Medium", "x")
     x.horizAlign = "center"
     x.vertAlign = "center"
 end sub
@@ -77,9 +77,9 @@ sub modoFiltro(item as Object)
     m.inicial.text = ""
     g = m.top.createChild("Group")
     fundo = novoPoster(g, 6, 6, 280, 92, "pkg:/images/p_branca.9.png")
-    fundo.blendColor = "#1A1F2C"
-    if item.ativo = true then fundo.blendColor = "#0F5E57"
-    novoRotulo(g, 28, 16, 240, 0, "#A8B4C0", 22, "Regular", item.title)
+    fundo.blendColor = "#121520"
+    if item.ativo = true then fundo.blendColor = "#342550"
+    novoRotulo(g, 28, 16, 240, 0, "#A2A5B5", 22, "Regular", item.title)
     valor = novoRotulo(g, 28, 46, 240, 0, "#FFFFFF", 28, "Medium", item.subTitulo)
     valor.maxLines = 1
 end sub
@@ -98,9 +98,9 @@ sub modoCategoria(item as Object)
     veu.translation = [12, 12]
     veu.width = 696
     veu.height = 386
-    veu.color = "#0b0e14A0"
-    novoPoster(g, 44, 270, 96, 96, "pkg:/images/p_circulo.png").blendColor = item.cor
-    novoPoster(g, 68, 294, 48, 48, item.icone).blendColor = "#0b0e14"
+    veu.color = "#090B12A0"
+    novoPoster(g, 44, 270, 96, 96, "pkg:/images/p_circulo.png").blendColor = "#A78BFA"
+    novoPoster(g, 68, 294, 48, 48, item.icone).blendColor = "#090B12"
     novoRotulo(g, 162, 262, 520, 0, "#FFFFFF", 44, "Medium", item.title)
     novoRotulo(g, 162, 318, 520, 0, "#D5DCE5", 24, "Regular", item.subTitulo)
 end sub
@@ -137,9 +137,24 @@ sub onItemContentChange()
         end if
     end if
     if item.title <> invalid then m.title.text = item.title
+    m.sub.visible = false
     if item.subTitulo <> invalid and item.subTitulo <> "" then
         m.sub.text = item.subTitulo
         m.sub.visible = true
+    else if item.itemType = "vod" and item.rawItem <> invalid then
+        ' Design 2.0: "2026 · Ficção científica" embaixo do título (só o que o catálogo informa)
+        partes = []
+        if item.rawItem.year <> invalid and item.rawItem.year.ToStr() <> "" then partes.Push(item.rawItem.year.ToStr())
+        if item.rawItem.genres <> invalid and item.rawItem.genres.ToStr() <> "" then
+            g = item.rawItem.genres.ToStr()
+            v = Instr(1, g, ",")
+            if v > 0 then g = Left(g, v - 1)
+            partes.Push(g)
+        end if
+        if partes.Count() > 0 then
+            m.sub.text = partes.Join(" · ")
+            m.sub.visible = true
+        end if
     end if
 
     ' Barra de progresso para Continue Assistindo
