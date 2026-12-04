@@ -24,7 +24,10 @@
       </Group>
 
       <MarkupList id="channelList" translation="[20, 342]" itemComponentName="CanalItem" itemSize="[810, 172]" itemSpacing="[0, 4]" numRows="3" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
-      <MiniKeyboard id="teclado" translation="[944, 262]" visible="false" />
+      <!-- Teclado próprio da pesquisa (ocupa o lugar da lista enquanto digita) -->
+      <Group id="tecladoGrupo" translation="[40, 342]" visible="false">
+        <Label id="tecladoTexto" translation="[10, 0]" width="780" height="56" vertAlign="center" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="38" /></Label>
+      </Group>
       <Label translation="[60, 950]" width="820" wrap="true" numLines="2" text="OK assiste  ·  * (asterisco) favorita e abre o menu  ·  esquerda: seções  ·  direita: fontes" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
 
       <!-- Prévia: o vídeo fica por baixo, nesta janela -->

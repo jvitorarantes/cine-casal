@@ -14,8 +14,9 @@ sub init()
     m.infoPrograma = m.top.findNode("infoPrograma")
     m.infoHora = m.top.findNode("infoHora")
     m.infoSeguir = m.top.findNode("infoSeguir")
-    m.teclado = m.top.findNode("teclado")
-    m.teclado.observeField("text", "onTexto")
+    m.tec = m.top.findNode("tecladoGrupo")
+    m.tecTexto = m.top.findNode("tecladoTexto")
+    construirTeclado()
 
     m.secoes = []
     m.secao = 1
@@ -179,7 +180,8 @@ sub marcarChips()
             end if
         end if
     end for
-    m.teclado.visible = (m.secao = 0)
+    m.tec.visible = (m.area = "teclado")
+    m.lista.visible = (m.area <> "teclado")
     if m.posChip <> invalid and m.secao < m.posChip.Count() then
         p = m.posChip[m.secao]
         desloca = 0
@@ -298,15 +300,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
 
     if m.area = "teclado" then
-        ' Esquerda ou Voltar saem do teclado e vão para a lista de resultados.
-        if key = "back" or key = "left" then
-            m.area = "chips"
-            if m.busca <> "" then m.area = "lista"
-            marcarChips()
-            if m.area = "lista" then m.lista.setFocus(true) else m.top.setFocus(true)
-            return true
-        end if
-        return false
+        return teclaDoTeclado(key)
     end if
 
     if m.area = "chips" then
@@ -371,16 +365,146 @@ end function
 
 sub abrirBusca()
     m.area = "teclado"
-    m.teclado.text = m.busca
-    m.teclado.visible = true
-    m.teclado.setFocus(true)
+    m.kr = 0
+    m.kc = 0
+    marcarChips()
+    desenharTeclado()
+    m.top.setFocus(true)
 end sub
 
-' A cada letra digitada a lista da esquerda já mostra os canais que combinam.
-sub onTexto()
-    novo = m.teclado.text.Trim()
-    if novo = m.busca then return
-    m.busca = novo
-    desenharChips()
-    preencher()
+' ----- Teclado próprio: 4 fileiras de 9 teclas (a-z, 0-9) e uma de ações -----
+
+sub construirTeclado()
+    m.teclas = []
+    letras = "abcdefghijklmnopqrstuvwxyz0123456789"
+    for i = 0 to 35
+        r = Int(i / 9)
+        c = i mod 9
+        adicionarTecla(Mid(letras, i + 1, 1), c * 86, 64 + r * 80, 80, "ch")
+    end for
+    acoes = [["ESPAÇO", "esp"], ["APAGAR", "apg"], ["LIMPAR", "lmp"], ["VER", "ver"]]
+    for k = 0 to 3
+        adicionarTecla(acoes[k][0], k * 172, 64 + 4 * 80, 166, acoes[k][1])
+    end for
 end sub
+
+sub adicionarTecla(rotulo as String, x as Integer, y as Integer, w as Integer, acao as String)
+    g = m.tec.createChild("Group")
+    g.translation = [x, y]
+    fundo = g.createChild("Rectangle")
+    fundo.width = w : fundo.height = 72
+    fundo.color = "#1F2D25"
+    l = g.createChild("Label")
+    l.width = w : l.height = 72
+    l.horizAlign = "center" : l.vertAlign = "center"
+    l.font.uri = "pkg:/fonts/Roboto-Medium.ttf"
+    l.font.size = 32
+    l.color = "#FFFFFF"
+    l.text = UCase(rotulo)
+    m.teclas.Push({ fundo: fundo, rotulo: l, acao: acao, ch: rotulo })
+end sub
+
+function indiceTecla(r as Integer, c as Integer) as Integer
+    if r < 4 then return r * 9 + c
+    return 36 + c
+end function
+
+sub desenharTeclado()
+    atual = indiceTecla(m.kr, m.kc)
+    for i = 0 to m.teclas.Count() - 1
+        t = m.teclas[i]
+        if i = atual then
+            t.fundo.color = "#FFD166"
+            t.rotulo.color = "#08110C"
+        else
+            t.fundo.color = "#1F2D25"
+            t.rotulo.color = "#FFFFFF"
+        end if
+    end for
+    n = contarResultados()
+    if n > 0 then m.teclas[39].rotulo.text = "VER " + n.ToStr()
+    m.tecTexto.text = "Pesquisar: " + m.busca + "_"
+    ' Prévia ao lado: quantos canais combinam e os primeiros nomes.
+    if m.busca = "" then
+        m.infoCanal.text = "Pesquisar canais"
+        m.infoPrograma.text = "Escolha as letras e aperte OK"
+        m.infoHora.text = ""
+        m.infoSeguir.text = ""
+    else
+        m.infoCanal.text = n.ToStr() + " canais encontrados"
+        m.infoPrograma.text = primeirosNomes()
+        m.infoHora.text = "Escolha VER para ver a lista"
+        m.infoSeguir.text = ""
+    end if
+end sub
+
+function contarResultados() as Integer
+    if m.busca = "" then return 0
+    return noDaBusca().getChildCount()
+end function
+
+function primeirosNomes() as String
+    no = noDaBusca()
+    t = ""
+    for i = 0 to no.getChildCount() - 1
+        if i >= 2 then exit for
+        if t <> "" then t = t + ", "
+        t = t + no.getChild(i).title
+    end for
+    return t
+end function
+
+sub sairDoTeclado()
+    m.area = "chips"
+    preencher()
+    if m.busca <> "" and m.conteudo.getChildCount() > 0 then
+        m.area = "lista"
+        marcarChips()
+        m.lista.setFocus(true)
+    else
+        marcarChips()
+        m.top.setFocus(true)
+    end if
+    desenharChips()
+end sub
+
+function teclaDoTeclado(key as String) as Boolean
+    if key = "back" then
+        sairDoTeclado()
+        return true
+    else if key = "left" then
+        if m.kc > 0 then m.kc = m.kc - 1
+    else if key = "right" then
+        limite = 8
+        if m.kr = 4 then limite = 3
+        if m.kc < limite then m.kc = m.kc + 1
+    else if key = "up" then
+        if m.kr > 0 then
+            if m.kr = 4 then m.kc = m.kc * 2
+            m.kr = m.kr - 1
+        end if
+    else if key = "down" then
+        if m.kr < 4 then
+            m.kr = m.kr + 1
+            if m.kr = 4 then m.kc = Int(m.kc / 2)
+        end if
+    else if key = "OK" then
+        t = m.teclas[indiceTecla(m.kr, m.kc)]
+        if t.acao = "ch" then
+            if Len(m.busca) < 24 then m.busca = m.busca + t.ch
+        else if t.acao = "esp" then
+            if m.busca <> "" and Right(m.busca, 1) <> " " then m.busca = m.busca + " "
+        else if t.acao = "apg" then
+            if m.busca <> "" then m.busca = Left(m.busca, Len(m.busca) - 1)
+        else if t.acao = "lmp" then
+            m.busca = ""
+        else if t.acao = "ver" then
+            sairDoTeclado()
+            return true
+        end if
+    else
+        return true
+    end if
+    desenharTeclado()
+    return true
+end function
