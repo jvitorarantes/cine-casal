@@ -59,7 +59,7 @@ sub updateVisuals()
 
     for i = 0 to 4
         cor = "#FFFFFF"
-        if temFoco and i = alvo then cor = "#090B12"
+        if temFoco and i = alvo then cor = "#08110C"
         m.top.findNode("icon_" + i.ToStr()).blendColor = cor
         rotulo = m.top.findNode("label_" + i.ToStr())
         if rotulo <> invalid then rotulo.color = cor

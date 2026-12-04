@@ -487,7 +487,7 @@ sub updateFocusVisuals()
     ' Cores de destaque nos botões
     if isBtns and m.focusedButton = 0 then
         m.playBtnBg.blendColor = "#FFFFFF"
-        m.playBtnText.color = "#090B12"
+        m.playBtnText.color = "#08110C"
     else
         m.playBtnBg.blendColor = "#FFFFFF24"
         m.playBtnText.color = "#FFFFFF"
@@ -495,7 +495,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 1 then
         m.resumeBtnBg.blendColor = "#FFFFFF"
-        m.resumeBtnText.color = "#090B12"
+        m.resumeBtnText.color = "#08110C"
     else
         m.resumeBtnBg.blendColor = "#FFFFFF24"
         m.resumeBtnText.color = "#FFFFFF"
@@ -503,7 +503,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 2 then
         m.versionBtnBg.blendColor = "#FFFFFF"
-        m.versionBtnText.color = "#090B12"
+        m.versionBtnText.color = "#08110C"
     else
         m.versionBtnBg.blendColor = "#FFFFFF24"
         m.versionBtnText.color = "#FFFFFF"
@@ -511,7 +511,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 3 then
         m.sourcesBtnBg.blendColor = "#FFFFFF"
-        m.sourcesBtnText.color = "#090B12"
+        m.sourcesBtnText.color = "#08110C"
     else
         m.sourcesBtnBg.blendColor = "#FFFFFF24"
         m.sourcesBtnText.color = "#FFFFFF"
@@ -519,7 +519,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 4 then
         m.favBtnBg.blendColor = "#FFFFFF"
-        m.favBtnText.color = "#090B12"
+        m.favBtnText.color = "#08110C"
     else
         m.favBtnBg.blendColor = "#FFFFFF24"
         m.favBtnText.color = "#FFFFFF"

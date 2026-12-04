@@ -368,7 +368,7 @@ sub onManageResult(evt as Object)
     m.ocupado = false
 
     if res <> invalid and res.ok = true then
-        m.aviso.color = "#A78BFA"
+        m.aviso.color = "#FF5C5C"
         m.aviso.text = "Addons atualizados com sucesso!"
         m.top.addonsChanged = true
         showMainList()
@@ -440,7 +440,7 @@ sub salvarCampoEditor()
                 enabled: (valor <> "")
             }
             SaveDebridConfig(cfg)
-            m.aviso.color = "#A78BFA"
+            m.aviso.color = "#FF5C5C"
             if valor <> "" then
                 m.aviso.text = "API Key de " + DebridProviderDisplayName(m.selectedProviderKey) + " salva!"
             else

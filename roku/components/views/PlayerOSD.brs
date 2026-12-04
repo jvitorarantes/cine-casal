@@ -25,7 +25,7 @@ sub onDataChange()
     m.subLabel.text = m.top.subtitle
     m.skipIntroBtn.visible = m.top.isSeries
     if m.top.isSeries then
-        m.dicaTeclas.text = "OK pausa  ·  ◀ ▶ volta e avança (segure para ir mais rápido)  ·  ▲ próximo episódio  ·  * opções"
+        m.dicaTeclas.text = "OK pausa  ·  ◀ ▶ volta e avança (segure para ir mais rápido)  ·  ▲ e OK: próximo episódio  ·  * opções"
     else
         m.dicaTeclas.text = "OK pausa  ·  ◀ ▶ volta e avança (segure para ir mais rápido)  ·  * áudio, legendas e fontes"
     end if
@@ -84,7 +84,21 @@ sub onOpenChange()
 end sub
 
 sub hideOSD()
+    m.top.botaoProximo = false
     m.top.isOpen = false
+end sub
+
+' Botão "Próximo episódio" selecionado: destaca e segura o OSD aberto.
+sub onBotaoProximo()
+    foco = m.top.botaoProximo
+    m.top.findNode("skipIntroFoco").visible = foco
+    if foco then
+        m.top.findNode("skipIntroText").text = "OK  Próximo episódio"
+        m.hideTimer.control = "stop"
+        m.hideTimer.control = "start"
+    else
+        m.top.findNode("skipIntroText").text = "▲  Próximo episódio"
+    end if
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
@@ -104,8 +118,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             m.top.seekRequested = 10
             return true
         else if key = "up" and m.top.isSeries then
-            ' Pular abertura
-            m.top.skipIntroRequested = true
+            m.top.botaoProximo = true
             return true
         else if key = "back" or key = "down" then
             m.top.isOpen = false

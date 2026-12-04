@@ -84,6 +84,10 @@ sub atender(pedido as Object)
         entregarFileiras(pedido.categoria)
         return
     end if
+    if pedido.modo = "natal" then
+        entregarNatal(pedido.id)
+        return
+    end if
 
     genero = ""
     if pedido.genero <> invalid and pedido.genero >= 0 then genero = "," + pedido.genero.ToStr() + ","
@@ -201,4 +205,77 @@ sub juntarFila(saida as Object, titulo as String, achados as Object)
         itens.Push({ title: m.titulos[i], year: ano, poster: capa + m.capas[i], backdrop: capaGrande + m.capas[i] })
     end for
     saida.Push({ title: titulo, items: itens })
+end sub
+
+
+' ----- Natal: filmes e séries natalinos, do mais recente para o mais antigo -----
+
+function PalavraNatalina(palavra as String) as Boolean
+    chaves = ["natal", "natalino", "natalina", "natalinos", "natalinas", "noel", "christmas", "xmas", "grinch", "duende", "duendes", "claus", "krampus", "reveillon"]
+    for each c in chaves
+        if palavra = c then return true
+    end for
+    return false
+end function
+
+' Procura por palavra inteira (assim "Natalie" ou "natalidade" não entram).
+function TituloNatalino(titulo as String) as Boolean
+    t = LCase(titulo)
+    palavra = ""
+    for i = 1 to Len(t)
+        ch = Mid(t, i, 1)
+        cod = Asc(ch)
+        if (cod >= 97 and cod <= 122) or cod > 127 then
+            palavra = palavra + ch
+        else
+            if palavra <> "" and PalavraNatalina(palavra) then return true
+            palavra = ""
+        end if
+    end for
+    if palavra <> "" and PalavraNatalina(palavra) then return true
+    return false
+end function
+
+sub entregarNatal(id as Integer)
+    capa = "https://image.tmdb.org/t/p/w185"
+    capaGrande = "https://image.tmdb.org/t/p/w780"
+    achados = []
+    for each cat in ["filmes", "series"]
+        carregar(cat)
+        if m.titulos <> invalid then
+            for i = 0 to m.titulos.Count() - 1
+                if TituloNatalino(m.titulos[i]) then
+                    ano = ""
+                    if m.anos[i] > 0 then ano = m.anos[i].ToStr()
+                    ' Ordem: ano mais recente primeiro; empate pela popularidade.
+                    achados.Push({ k: m.anos[i] * 100000 + m.pops[i], t: m.titulos[i], item: {
+                        title: m.titulos[i], letter: "", isSeries: (cat <> "filmes"), year: ano,
+                        poster: capa + m.capas[i], backdrop: capaGrande + m.capas[i] } })
+                end if
+            end for
+        end if
+    end for
+    achados.SortBy("k", "r")
+    raiz = CreateObject("roSGNode", "ContentNode")
+    linha = invalid
+    limite = achados.Count()
+    if limite > 200 then limite = 200
+    for n = 0 to limite - 1
+        if n mod 50 = 0 then
+            linha = raiz.CreateChild("ContentNode")
+            if n = 0 then
+                linha.title = "Natal · " + achados.Count().ToStr() + " títulos, do mais recente ao mais antigo"
+            else
+                linha.title = "Natal · mais títulos"
+            end if
+        end if
+        it = achados[n].item
+        no = linha.CreateChild("ContentNode")
+        no.title = it.title
+        no.hdPosterUrl = it.poster
+        no.addFields({ itemType: "vod", rawItem: it })
+    end for
+    m.top.total = achados.Count()
+    m.top.feito = id
+    m.top.resultado = raiz
 end sub

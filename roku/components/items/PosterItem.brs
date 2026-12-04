@@ -67,7 +67,7 @@ sub modoEvento(item as Object)
     selo.vertAlign = "center"
     novoPoster(g, 70, 90, 140, 140, item.casa).loadDisplayMode = "scaleToFit"
     novoPoster(g, 318, 90, 140, 140, item.fora).loadDisplayMode = "scaleToFit"
-    x = novoRotulo(g, 210, 90, 108, 140, "#A2A5B5", 48, "Medium", "x")
+    x = novoRotulo(g, 210, 90, 108, 140, "#AAB8AE", 48, "Medium", "x")
     x.horizAlign = "center"
     x.vertAlign = "center"
 end sub
@@ -81,9 +81,9 @@ sub modoFiltro(item as Object)
     g = m.top.createChild("Group")
     m.extra = g
     fundo = novoPoster(g, 6, 6, 280, 92, "pkg:/images/p_branca.9.png")
-    fundo.blendColor = "#121520"
-    if item.ativo = true then fundo.blendColor = "#342550"
-    novoRotulo(g, 28, 16, 240, 0, "#A2A5B5", 22, "Regular", item.title)
+    fundo.blendColor = "#0F1913"
+    if item.ativo = true then fundo.blendColor = "#143A28"
+    novoRotulo(g, 28, 16, 240, 0, "#AAB8AE", 22, "Regular", item.title)
     valor = novoRotulo(g, 28, 46, 240, 0, "#FFFFFF", 28, "Medium", item.subTitulo)
     valor.maxLines = 1
 end sub
@@ -97,23 +97,23 @@ sub modoAba(item as Object)
     g = m.top.createChild("Group")
     m.extra = g
     fundo = novoPoster(g, 6, 6, 238, 84, "pkg:/images/p_branca.9.png")
-    fundo.blendColor = "#121520"
-    if item.ativo = true then fundo.blendColor = "#342550"
+    fundo.blendColor = "#0F1913"
+    if item.ativo = true then fundo.blendColor = "#143A28"
     r = novoRotulo(g, 6, 6, 238, 84, "#F7F7FB", 30, "Medium", item.title)
     r.horizAlign = "center"
     r.vertAlign = "center"
-    if item.ativo = true then r.color = "#D8C9FF"
+    if item.ativo = true then r.color = "#FFE8B8"
 end sub
 
 ' Último cartão de um Top 10: leva à lista completa daquele gênero.
 sub modoVerMais(item as Object)
-    m.fundo.blendColor = "#342550"
+    m.fundo.blendColor = "#143A28"
     m.poster.visible = false : m.canto.visible = false
     m.inicial.text = ""
     m.title.visible = false
     g = m.top.createChild("Group")
     m.extra = g
-    seta = novoRotulo(g, 12, 120, 248, 0, "#D8C9FF", 96, "Medium", "›")
+    seta = novoRotulo(g, 12, 120, 248, 0, "#FFE8B8", 96, "Medium", "›")
     seta.horizAlign = "center"
     t = novoRotulo(g, 24, 250, 224, 0, "#F7F7FB", 28, "Medium", item.title)
     t.horizAlign = "center"
@@ -136,9 +136,9 @@ sub modoCategoria(item as Object)
     veu.translation = [12, 12]
     veu.width = 696
     veu.height = 386
-    veu.color = "#090B12A0"
-    novoPoster(g, 44, 270, 96, 96, "pkg:/images/p_circulo.png").blendColor = "#A78BFA"
-    novoPoster(g, 68, 294, 48, 48, item.icone).blendColor = "#090B12"
+    veu.color = "#08110CA0"
+    novoPoster(g, 44, 270, 96, 96, "pkg:/images/p_circulo.png").blendColor = "#FF5C5C"
+    novoPoster(g, 68, 294, 48, 48, item.icone).blendColor = "#08110C"
     novoRotulo(g, 162, 262, 520, 0, "#FFFFFF", 44, "Medium", item.title)
     novoRotulo(g, 162, 318, 520, 0, "#D5DCE5", 24, "Regular", item.subTitulo)
 end sub
@@ -152,7 +152,7 @@ sub onItemContentChange()
         m.extra = invalid
     end if
     m.moldura.width = 272 : m.moldura.height = 472
-    m.fundo.blendColor = "#252638"
+    m.fundo.blendColor = "#1F2D25"
     m.fundo.visible = true : m.poster.visible = true : m.canto.visible = true : m.title.visible = true
     if item.itemType = "aba" then
         modoAba(item)

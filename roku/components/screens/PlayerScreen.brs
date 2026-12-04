@@ -889,6 +889,21 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 
     ' A barra não recebe foco: as teclas do player ficam aqui.
     osd = m.playerOsd
+    ' Cima seleciona o botão "Próximo episódio"; só o OK nele passa de episódio.
+    if osd.botaoProximo then
+        if key = "OK" then
+            osd.botaoProximo = false
+            irParaEpisodio(1)
+            osd.isOpen = true
+            return true
+        else if key = "down" or key = "back" then
+            osd.botaoProximo = false
+            return true
+        else if key = "up" then
+            return true
+        end if
+        osd.botaoProximo = false
+    end if
     if key = "OK" or key = "play" then
         onOsdPlayPause()
         osd.isOpen = true
@@ -906,8 +921,12 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         osd.isOpen = true
         return true
     else if key = "up" then
-        if osd.isSeries then irParaEpisodio(1)
-        osd.isOpen = true
+        if osd.isSeries then
+            osd.isOpen = true
+            osd.botaoProximo = true
+        else
+            osd.isOpen = true
+        end if
         return true
     else if key = "down" then
         osd.isOpen = not osd.isOpen

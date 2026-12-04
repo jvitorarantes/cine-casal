@@ -13,15 +13,16 @@ sub init()
     m.vodRowList.observeField("rowItemFocused", "onRowItemFocused")
 
     m.currentCategoryIdx = 0
-    m.categories = ["Filmes", "Séries", "Animes", "Doramas", "Novelas", "Novelinhas", "Infantil"]
-    m.ordemAbas = [0, 1, 3, 6, 2, 4, 5]
-    m.cores = ["#A78BFA", "#7AA2FF", "#FFB454", "#FF7EB6", "#C792EA", "#FF7EB6", "#7EE787"]
-    m.icones = ["m_movie", "m_live_tv", "m_star", "m_more", "m_favorite", "m_play", "m_star_outline"]
-    m.chaves = ["filmes", "series", "animes", "doramas", "novelas", "novelinhas", "kids"]
+    m.categories = ["Filmes", "Séries", "Animes", "Doramas", "Novelas", "Novelinhas", "Infantil", "Natal"]
+    m.ordemAbas = [7, 0, 1, 3, 6, 2, 4, 5]
+    m.idxNatal = 7
+    m.cores = ["#FF5C5C", "#7AA2FF", "#FFB454", "#FF7EB6", "#C792EA", "#FF7EB6", "#7EE787", "#FF5C5C"]
+    m.icones = ["m_movie", "m_live_tv", "m_star", "m_more", "m_favorite", "m_play", "m_star_outline", "m_star"]
+    m.chaves = ["filmes", "series", "animes", "doramas", "novelas", "novelinhas", "kids", "natal"]
     m.idxNovelinhas = 5
     m.totalEstimado = false
     m.primeiraLinha = {}
-    m.grupos = [[], [], [], [], [], [], []]
+    m.grupos = [[], [], [], [], [], [], [], []]
     ' As novelinhas vêm de uma lista própria (roku/novelinhas.txt).
     m.novelinhas = []
     m.tarefaNovelinhas = CreateObject("roSGNode", "NovelinhasTask")
@@ -121,7 +122,7 @@ sub onCategoryChange()
 end sub
 
 sub separar()
-    m.grupos = [[], [], [], [], [], [], []]
+    m.grupos = [[], [], [], [], [], [], [], []]
     allItems = m.top.vodItems
     if allItems = invalid then return
     for each it in allItems
@@ -181,7 +182,7 @@ sub montar()
     cats.title = "Abas"
     for each i in m.ordemAbas
         ' Novelas, Novelinhas e Infantil só aparecem quando a lista traz o arquivo delas.
-        if i < 4 or totalDaCategoria(i) > 0 then
+        if i < 4 or i = m.idxNatal or totalDaCategoria(i) > 0 then
             no = cats.CreateChild("ContentNode")
             no.title = m.categories[i]
             no.addFields({ itemType: "aba", indice: i, ativo: (i = m.currentCategoryIdx) })
@@ -218,6 +219,21 @@ sub montar()
         AjustarFileiras(m.vodRowList, raiz)
         m.vodRowList.content = raiz
         mostrarCategoria(m.currentCategoryIdx)
+        return
+    end if
+
+    ' Natal: só as abas e os títulos natalinos (filmes e séries), do mais recente ao mais antigo.
+    if m.currentCategoryIdx = m.idxNatal then
+        m.geracao = m.geracao + 1
+        m.linhas = {}
+        espera = raiz.CreateChild("ContentNode")
+        espera.title = "Buscando títulos de Natal…"
+        esperar(espera)
+        AjustarFileiras(m.vodRowList, raiz)
+        m.vodRowList.content = raiz
+        mostrarCategoria(m.currentCategoryIdx)
+        m.pedidoId = m.pedidoId + 1
+        m.filtro.pedido = { id: m.pedidoId, categoria: "filmes", modo: "natal" }
         return
     end if
 
@@ -441,7 +457,9 @@ sub mostrarCategoria(i as Integer)
     desc = "Lançamentos, clássicos e tudo entre eles, dublados e legendados."
     u = LoadPreferences().urlFilmes
     enabledCount = GetEnabledAddons().Count()
-    if totalDaCategoria(i) = 0 then
+    if i = m.idxNatal then
+        desc = "Filmes e séries de Natal, do mais recente ao mais antigo."
+    else if totalDaCategoria(i) = 0 then
         if (u = invalid or u = "") and enabledCount > 0 then
             desc = "Nenhum título nesta categoria ainda. Explore os catálogos dos seus Addons Stremio ou TMDB."
         else if u = invalid or u = "" then
@@ -457,8 +475,12 @@ sub mostrarCategoria(i as Integer)
         desc = "Minisséries em pé, de um minuto por episódio. Cima e baixo trocam de episódio."
     else if i = 6 then
         desc = "Desenhos, animações e filmes para a família, com classificação livre."
+    else if i = m.idxNatal then
+        desc = "Filmes e séries de Natal, dos lançamentos aos clássicos, do mais recente ao mais antigo."
     end if
-    m.heroBanner.featuredItem = { title: m.categories[i], genres: textoTitulos(totalDaCategoria(i)), overview: desc, semFundo: true }
+    infoTitulos = textoTitulos(totalDaCategoria(i))
+    if i = m.idxNatal then infoTitulos = "Natal"
+    m.heroBanner.featuredItem = { title: m.categories[i], genres: infoTitulos, overview: desc, semFundo: true }
 end sub
 
 function noEm(coords as Dynamic) as Dynamic
@@ -516,7 +538,10 @@ sub onRowItemSelected()
         if m.vodRowList.content <> invalid and m.vodRowList.content.getChildCount() > 2 then
             m.vodRowList.jumpToRowItem = [2, 0]
         else
-            m.vodRowList.jumpToRowItem = [0, no.indice]
+            coluna = 0
+            sel = m.vodRowList.rowItemSelected
+            if sel <> invalid and sel.Count() >= 2 then coluna = sel[1]
+            m.vodRowList.jumpToRowItem = [0, coluna]
         end if
     else if no.rawItem <> invalid then
         if no.rawItem.novelinha = true then
@@ -644,12 +669,15 @@ sub pedirFiltro()
 end sub
 
 sub onResultadoFiltro()
-    if m.filtro.feito <> m.pedidoId or not filtrando() then return
+    natal = (m.currentCategoryIdx = m.idxNatal)
+    if m.filtro.feito <> m.pedidoId or (not natal and not filtrando()) then return
     raiz = m.vodRowList.content
     if raiz = invalid then return
-    ' Mantém categorias e filtros; troca o resto pelos resultados.
-    while raiz.getChildCount() > 2
-        raiz.removeChildIndex(2)
+    ' Mantém as abas (e os filtros, fora do Natal); troca o resto pelos resultados.
+    manter = 2
+    if natal then manter = 1
+    while raiz.getChildCount() > manter
+        raiz.removeChildIndex(manter)
     end while
     novos = m.filtro.resultado
     if novos = invalid or novos.getChildCount() = 0 then

@@ -211,9 +211,7 @@ sub SaveVODProgress(title as String, posSec as Integer, durSec as Integer, seaso
     if percent >= 92 then
         if all[title] <> invalid then
             all.Delete(title)
-            reg = GetRegistry()
-            reg.Write(ChavePerfil("vod_progress"), FormatJson(all))
-            reg.Flush()
+            GravarProgresso(all)
         end if
         return
     end if
@@ -245,8 +243,33 @@ sub SaveVODProgress(title as String, posSec as Integer, durSec as Integer, seaso
         updatedAt: CreateObject("roDateTime").AsSeconds()
     }
 
+    GravarProgresso(all)
+end sub
+
+' O registro do Roku tem um limite pequeno (cerca de 32 KB para o app todo). Guarda só os
+' 30 títulos mais recentes e, se a gravação for recusada, descarta os mais antigos e tenta de novo.
+sub GravarProgresso(all as Object)
+    lista = []
+    for each k in all
+        e = all[k]
+        t = 0
+        if e <> invalid and e.updatedAt <> invalid then t = e.updatedAt
+        lista.Push({ k: k, t: t })
+    end for
+    lista.SortBy("t", "r")
+    while lista.Count() > 30
+        ultimo = lista.Pop()
+        all.Delete(ultimo.k)
+    end while
     reg = GetRegistry()
-    reg.Write(ChavePerfil("vod_progress"), FormatJson(all))
+    tentativas = 0
+    while tentativas < 12
+        if reg.Write(ChavePerfil("vod_progress"), FormatJson(all)) then exit while
+        if lista.Count() <= 1 then exit while
+        ultimo = lista.Pop()
+        all.Delete(ultimo.k)
+        tentativas = tentativas + 1
+    end while
     reg.Flush()
 end sub
 
@@ -587,7 +610,7 @@ sub AddHistory(kind as String, item as Object)
     if nome = "" then return
     lista = LoadHistory()
     novo = []
-    entrada = { kind: kind, title: nome, poster: "", letter: item.letter, isSeries: (item.isSeries = true), year: item.year, backdrop: item.backdrop, season: 0, episode: 0 }
+    entrada = { kind: kind, title: nome, poster: "", letter: item.letter, isSeries: (item.isSeries = true), year: item.year, season: 0, episode: 0 }
     if item.season <> invalid and item.episode <> invalid then
         entrada.season = Int(Val(item.season.ToStr()))
         entrada.episode = Int(Val(item.episode.ToStr()))
@@ -599,9 +622,15 @@ sub AddHistory(kind as String, item as Object)
     end if
     novo.Push(entrada)
     for each h in lista
-        if not (h.kind = kind and h.title = nome) and novo.Count() < 40 then novo.Push(h)
+        if not (h.kind = kind and h.title = nome) and novo.Count() < 30 then novo.Push(h)
     end for
     reg = GetRegistry()
-    reg.Write(ChavePerfil("historico"), FormatJson(novo))
+    tentativas = 0
+    while tentativas < 10
+        if reg.Write(ChavePerfil("historico"), FormatJson(novo)) then exit while
+        if novo.Count() <= 1 then exit while
+        novo.Pop()
+        tentativas = tentativas + 1
+    end while
     reg.Flush()
 end sub

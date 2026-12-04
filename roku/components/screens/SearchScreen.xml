@@ -12,10 +12,10 @@
   <children>
     <Rectangle translation="[0, 118]" width="580" height="962" color="#05070CF0" />
     <Poster translation="[56, 146]" width="536" height="92" uri="pkg:/images/p_branca.9.png" blendColor="#FFFFFF" />
-    <Label id="campo" translation="[84, 146]" width="480" height="92" vertAlign="center" text="" color="#090B12"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="38" /></Label>
+    <Label id="campo" translation="[84, 146]" width="480" height="92" vertAlign="center" text="" color="#08110C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="38" /></Label>
     <MarkupGrid id="teclas" translation="[56, 262]" itemComponentName="LetraItem" numColumns="6" numRows="7" itemSize="[84, 84]" itemSpacing="[6, 2]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
 
-    <Label id="dica" translation="[640, 440]" width="980" horizAlign="center" wrap="true" text="Digite o nome: os resultados aparecem enquanto você digita." color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="34" /></Label>
+    <Label id="dica" translation="[640, 440]" width="980" horizAlign="center" wrap="true" text="Digite o nome: os resultados aparecem enquanto você digita." color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="34" /></Label>
     <Group translation="[530, -20]">
     <RowList
       id="resultados"

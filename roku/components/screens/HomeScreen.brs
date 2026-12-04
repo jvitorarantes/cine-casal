@@ -34,7 +34,13 @@ sub saudar()
     texto = "Boa noite"
     if h >= 5 and h < 12 then texto = "Bom dia"
     if h >= 12 and h < 18 then texto = "Boa tarde"
-    m.heroBanner.featuredItem = { title: texto, genres: "O que vamos assistir?", semFundo: true, eyebrow: "The Original TV" }
+    eyebrow = "The Original TV"
+    pergunta = "O que vamos assistir?"
+    if agora.GetMonth() = 12 or (agora.GetMonth() = 1 and agora.GetDayOfMonth() <= 6) then
+        eyebrow = "Feliz Natal"
+        pergunta = "Feliz Natal e boas festas! O que vamos assistir?"
+    end if
+    m.heroBanner.featuredItem = { title: texto, genres: pergunta, semFundo: true, eyebrow: eyebrow }
 end sub
 
 sub onFocusedChildChange()

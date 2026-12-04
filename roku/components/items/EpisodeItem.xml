@@ -10,21 +10,21 @@
 
   <children>
     <!-- Foco de Borda Dinâmica -->
-    <Rectangle id="focusBorder" translation="[-3, -3]" width="286" height="146" color="#A78BFA" visible="false" />
+    <Rectangle id="focusBorder" translation="[-3, -3]" width="286" height="146" color="#FF5C5C" visible="false" />
 
     <!-- Fundo da Thumbnail -->
-    <Rectangle width="280" height="140" color="#151824" />
+    <Rectangle width="280" height="140" color="#111C15" />
 
     <!-- Thumbnail 16:9 em alta definição -->
     <Poster id="thumb" width="280" height="140" loadDisplayMode="scaleToZoom" />
 
     <!-- Badge do número do episódio sobre a miniatura -->
     <Rectangle translation="[0, 108]" width="280" height="32" color="#000000CC" />
-    <Label id="epBadge" translation="[8, 114]" width="264" color="#A78BFA"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
+    <Label id="epBadge" translation="[8, 114]" width="264" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
 
     <!-- Título do Episódio e Formato abaixo da miniatura -->
     <Label id="title" translation="[2, 146]" width="276" height="24" color="#FFFFFF" numLines="1"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
-    <Label id="subInfo" translation="[2, 172]" width="276" height="22" color="#A2A5B5" text="Full HD • Áudio Dublado"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="22" /></Label>
+    <Label id="subInfo" translation="[2, 172]" width="276" height="22" color="#AAB8AE" text="Full HD • Áudio Dublado"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="22" /></Label>
   </children>
 
   <script type="text/brightscript" uri="pkg:/components/items/EpisodeItem.brs" />

@@ -11,8 +11,8 @@
 
   <children>
     <Label translation="[40, 80]" text="Minha lista" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="52" /></Label>
-    <Label id="countLabel" translation="[40, 150]" text="" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
-    <Label id="emptyState" translation="[0, 520]" width="1640" horizAlign="center" wrap="true" text="Sua lista está vazia.&#10;Aperte * num canal ou título para favoritar." color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="34" /></Label>
+    <Label id="countLabel" translation="[40, 150]" text="" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+    <Label id="emptyState" translation="[0, 520]" width="1640" horizAlign="center" wrap="true" text="Sua lista está vazia.&#10;Aperte * num canal ou título para favoritar." color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="34" /></Label>
     <RowList
       id="favoritesRowList"
       itemComponentName="PosterItem"

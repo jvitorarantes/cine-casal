@@ -112,9 +112,9 @@ sub marcarChips()
             f = g.getChild(0)
             r = g.getChild(1)
             if i = m.secao and m.area = "chips" then
-                f.uri = "pkg:/images/p_branca.9.png" : r.color = "#090B12"
+                f.uri = "pkg:/images/p_branca.9.png" : r.color = "#08110C"
             else if i = m.secao then
-                f.uri = "pkg:/images/p_sel.9.png" : r.color = "#A78BFA"
+                f.uri = "pkg:/images/p_sel.9.png" : r.color = "#FF5C5C"
             else
                 f.uri = "pkg:/images/p_chip.9.png" : r.color = "#FFFFFF"
             end if

@@ -25,9 +25,9 @@ sub updateDots()
         dotNode = m.top.findNode("dot_" + i.ToStr())
         if dotNode <> invalid then
             if i < pinLen then
-                dotNode.color = "#A78BFA"
+                dotNode.color = "#FF5C5C"
             else
-                dotNode.color = "#292C3A"
+                dotNode.color = "#2B3B31"
             end if
         end if
     end for

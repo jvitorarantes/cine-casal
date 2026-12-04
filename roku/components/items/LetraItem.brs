@@ -11,5 +11,5 @@ sub onFoco()
     f = m.top.focusPercent > 0.5 and m.top.gridHasFocus
     m.fundo.visible = f
     m.top.findNode("base").visible = not f
-    if f then m.letra.color = "#090B12" else m.letra.color = "#FFFFFF"
+    if f then m.letra.color = "#08110C" else m.letra.color = "#FFFFFF"
 end sub

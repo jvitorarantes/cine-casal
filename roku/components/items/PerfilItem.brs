@@ -29,7 +29,7 @@ sub onFocusChange()
     if foco then
         m.moldura.color = "#FFFFFF"
     else
-        m.moldura.color = "#A78BFA"
+        m.moldura.color = "#FF5C5C"
     end if
     m.moldura.visible = foco or m.escolhido
 end sub

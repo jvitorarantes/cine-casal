@@ -42,14 +42,14 @@ sub updateVisuals()
     m.pillFoco.translation = [20, 150 + alvo * 76]
     m.pillFoco.visible = temFoco
     for i = 0 to 6
-        corTexto = "#A2A5B5"
+        corTexto = "#AAB8AE"
         mostrarFundo = false
         if i = atual then
-            corTexto = "#D8C9FF"
+            corTexto = "#FFE8B8"
             mostrarFundo = true
         end if
         if temFoco and i = alvo then
-            corTexto = "#090B12"
+            corTexto = "#08110C"
             mostrarFundo = false
         end if
         if m.fundos[i].visible <> mostrarFundo then m.fundos[i].visible = mostrarFundo

@@ -8,7 +8,7 @@
   <children>
     <Poster id="fundo" width="1060" height="140" uri="pkg:/images/p_btn.9.png" visible="false" />
     <Label id="titulo" translation="[30, 24]" width="1000" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="34" /></Label>
-    <Label id="valor" translation="[30, 78]" width="1000" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+    <Label id="valor" translation="[30, 78]" width="1000" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
   </children>
   <script type="text/brightscript" uri="pkg:/components/items/AjusteItem.brs" />
 </component>

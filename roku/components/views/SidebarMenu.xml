@@ -8,16 +8,16 @@
 
   <children>
     <!-- Fundo da barra lateral -->
-    <Rectangle id="menuBg" width="260" height="1080" color="#090B12F5" />
+    <Rectangle id="menuBg" width="260" height="1080" color="#08110CF5" />
     <Rectangle id="menuDivider" translation="[259, 0]" width="1" height="1080" color="#242c3d" />
 
     <!-- Logo no topo -->
     <Poster id="menuLogo" translation="[18, 30]" width="44" height="44" uri="pkg:/images/icon_hd.png" />
-    <Label id="menuLogoText" translation="[75, 40]" text="THE ORIGINAL TV" color="#A78BFA" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+    <Label id="menuLogoText" translation="[75, 40]" text="THE ORIGINAL TV" color="#FF5C5C" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
 
     <!-- Indicador de foco ativo -->
     <Rectangle id="focusPill" translation="[8, 120]" width="244" height="52" color="#1a2436" />
-    <Rectangle id="focusBar" translation="[8, 120]" width="4" height="52" color="#A78BFA" />
+    <Rectangle id="focusBar" translation="[8, 120]" width="4" height="52" color="#FF5C5C" />
 
     <!-- Itens de Menu -->
     <Group id="menuItemsGroup" translation="[0, 120]">
@@ -30,43 +30,43 @@
       <!-- Item 1: Ao Vivo -->
       <Group id="item_1" translation="[0, 60]">
         <Poster id="icon_1" translation="[24, 10]" width="32" height="32" uri="pkg:/images/icons/icon_live.png" />
-        <Label id="label_1" translation="[75, 14]" text="Ao Vivo" color="#A2A5B5" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+        <Label id="label_1" translation="[75, 14]" text="Ao Vivo" color="#AAB8AE" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       </Group>
 
       <!-- Item 2: Acervo -->
       <Group id="item_2" translation="[0, 120]">
         <Poster id="icon_2" translation="[24, 10]" width="32" height="32" uri="pkg:/images/icons/icon_vod.png" />
-        <Label id="label_2" translation="[75, 14]" text="Acervo" color="#A2A5B5" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+        <Label id="label_2" translation="[75, 14]" text="Acervo" color="#AAB8AE" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       </Group>
 
       <!-- Item 3: Guia EPG -->
       <Group id="item_3" translation="[0, 180]">
         <Poster id="icon_3" translation="[24, 10]" width="32" height="32" uri="pkg:/images/icons/icon_guide.png" />
-        <Label id="label_3" translation="[75, 14]" text="Guia TV" color="#A2A5B5" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+        <Label id="label_3" translation="[75, 14]" text="Guia TV" color="#AAB8AE" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       </Group>
 
       <!-- Item 4: Eventos -->
       <Group id="item_4" translation="[0, 240]">
         <Poster id="icon_4" translation="[24, 10]" width="32" height="32" uri="pkg:/images/icons/icon_events.png" />
-        <Label id="label_4" translation="[75, 14]" text="Eventos" color="#A2A5B5" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+        <Label id="label_4" translation="[75, 14]" text="Eventos" color="#AAB8AE" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       </Group>
 
       <!-- Item 5: Rádios -->
       <Group id="item_5" translation="[0, 300]">
         <Poster id="icon_5" translation="[24, 10]" width="32" height="32" uri="pkg:/images/icons/icon_radios.png" />
-        <Label id="label_5" translation="[75, 14]" text="Rádios" color="#A2A5B5" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+        <Label id="label_5" translation="[75, 14]" text="Rádios" color="#AAB8AE" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       </Group>
 
       <!-- Item 6: Buscar -->
       <Group id="item_6" translation="[0, 360]">
         <Poster id="icon_6" translation="[24, 10]" width="32" height="32" uri="pkg:/images/icons/icon_search.png" />
-        <Label id="label_6" translation="[75, 14]" text="Buscar" color="#A2A5B5" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+        <Label id="label_6" translation="[75, 14]" text="Buscar" color="#AAB8AE" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       </Group>
 
       <!-- Item 7: Ajustes -->
       <Group id="item_7" translation="[0, 420]">
         <Poster id="icon_7" translation="[24, 10]" width="32" height="32" uri="pkg:/images/icons/icon_settings.png" />
-        <Label id="label_7" translation="[75, 14]" text="Ajustes" color="#A2A5B5" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+        <Label id="label_7" translation="[75, 14]" text="Ajustes" color="#AAB8AE" visible="true"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       </Group>
     </Group>
 
