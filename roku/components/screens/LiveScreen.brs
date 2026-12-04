@@ -267,6 +267,7 @@ sub executarMenu(i as Integer)
     else if a.id = "favorito" then
         ToggleFavoriteChannel(ch.name)
         showFavoriteToast(ch.name, IsChannelFavorite(ch.name))
+        m.channelDrawer.atualizar = true
         m.painelFontes.aberto = false
     else if a.id = "fontes" then
         abrirFontes(ch)

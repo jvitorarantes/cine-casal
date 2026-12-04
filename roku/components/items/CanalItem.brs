@@ -11,6 +11,12 @@ sub onConteudo()
     m.grupo.text = c.grupoTexto
     m.top.findNode("programa").text = c.programa
     m.top.findNode("logo").uri = c.hdPosterUrl
+    ' Coração: vermelho cheio nos favoritos, vazio nos demais.
+    if c.hasField("fav") and c.fav = true then
+        m.top.findNode("coracao").uri = "pkg:/images/coracao_cheio.png"
+    else
+        m.top.findNode("coracao").uri = "pkg:/images/coracao_vazio.png"
+    end if
     tem = c.progresso > 0
     m.top.findNode("trilho").visible = tem
     b = m.top.findNode("barra")

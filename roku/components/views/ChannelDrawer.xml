@@ -8,6 +8,8 @@
     <field id="focusUpRequested" type="boolean" alwaysNotify="true" />
     <field id="fontesRequested" type="node" alwaysNotify="true" />
     <field id="menuRequested" type="node" alwaysNotify="true" />
+    <!-- Quem favoritou/desfavoritou fora do painel avisa aqui para os corações atualizarem. -->
+    <field id="atualizar" type="boolean" alwaysNotify="true" onChange="onAtualizar" />
   </interface>
 
   <children>

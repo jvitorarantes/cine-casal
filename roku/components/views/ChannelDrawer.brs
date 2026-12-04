@@ -63,6 +63,27 @@ function totalDeCanais() as Integer
 end function
 
 ' Favoritos é a única seção montada na hora: são poucos.
+' Põe em cada canal da seção se é favorito (o CanalItem desenha o coração).
+sub marcarFavoritos(conteudo as Object)
+    nomes = {}
+    for each f in LoadFavoriteChannels()
+        nomes[f] = true
+    end for
+    for i = 0 to conteudo.getChildCount() - 1
+        c = conteudo.getChild(i)
+        if not c.hasField("fav") then c.addFields({ fav: false })
+        c.fav = nomes.DoesExist(c.title)
+    end for
+end sub
+
+sub onAtualizar()
+    if m.arvore = invalid then return
+    foco = m.lista.itemFocused
+    atualizarSecoes()
+    preencher()
+    if foco > 0 then m.lista.jumpToItem = foco
+end sub
+
 sub clonarCanal(raiz as Object, c as Object)
     no = raiz.CreateChild("ContentNode")
     no.title = c.title
@@ -178,6 +199,7 @@ sub preencher()
         indice = m.secao - 2
         conteudo = m.arvore.getChild(indice)
     end if
+    marcarFavoritos(conteudo)
     m.conteudo = conteudo
     m.lista.content = conteudo
     m.contaGrupo.text = conteudo.getChildCount().ToStr()
@@ -244,6 +266,7 @@ sub onOpenChange()
         m.area = "lista"
         marcarChips()
         if m.arvore <> invalid and m.secoes.Count() > 0 then
+            preencher()
             ' Abre na seção e no canal que estão tocando.
             n = m.top.selectedIndex
             base = 2
