@@ -20,6 +20,10 @@ end function
 sub onItemChange()
     item = m.top.featuredItem
     if item = invalid then return
+    ' Mesmo item de novo: não refaz textos nem baixa a imagem outra vez.
+    assinatura = textoDe(item, "title") + "|" + textoDe(item, "eyebrow") + "|" + textoDe(item, "backdrop") + textoDe(item, "poster") + "|" + textoDe(item, "overview")
+    if m.assinatura = assinatura then return
+    m.assinatura = assinatura
 
     m.titleLabel.text = textoDe(item, "title")
     eyebrow = textoDe(item, "eyebrow")
@@ -27,11 +31,11 @@ sub onItemChange()
     m.eyebrowLabel.text = UCase(eyebrow)
     m.top.findNode("veu").visible = item.semFundo <> true
     if item.semFundo = true then
-        m.backdropPoster.uri = ""
+        if m.backdropPoster.uri <> "" then m.backdropPoster.uri = ""
     else if textoDe(item, "backdrop") <> "" then
-        m.backdropPoster.uri = item.backdrop
+        if m.backdropPoster.uri <> item.backdrop then m.backdropPoster.uri = item.backdrop
     else if textoDe(item, "poster") <> "" then
-        m.backdropPoster.uri = item.poster
+        if m.backdropPoster.uri <> item.poster then m.backdropPoster.uri = item.poster
     end if
 
     dados = []

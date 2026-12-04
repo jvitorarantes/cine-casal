@@ -7,56 +7,56 @@
   </interface>
 
   <children>
-    <Rectangle width="280" height="1080" color="#0D0F18" />
-    <Rectangle translation="[279, 0]" width="1" height="1080" color="#292C3A" />
+    <Rectangle width="280" height="1080" color="#0A130E" />
+    <Rectangle translation="[279, 0]" width="1" height="1080" color="#2B3B31" />
 
     <!-- Marca: quadrado roxo com play + THE ORIGINAL TV -->
-    <Poster translation="[22, 34]" width="46" height="46" uri="pkg:/images/p_branca.9.png" blendColor="#7545E8" />
+    <Poster translation="[22, 34]" width="46" height="46" uri="pkg:/images/p_branca.9.png" blendColor="#C0262D" />
     <Poster translation="[34, 45]" width="24" height="24" uri="pkg:/images/icons/i_play.png" />
     <Label translation="[82, 32]" width="190" height="26" text="THE" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
     <Label translation="[82, 56]" width="110" height="26" text="ORIGINAL" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
-    <Label translation="[190, 56]" width="60" height="26" text="TV" color="#A78BFA"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
+    <Label translation="[190, 56]" width="60" height="26" text="TV" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
 
-    <Poster id="pillFoco" translation="[20, 150]" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#C4B5FD" visible="false" />
+    <Poster id="pillFoco" translation="[20, 150]" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#FFD166" visible="false" />
     <Group id="tabsGroup">
       <Group id="tab_0" translation="[20, 150]">
-        <Poster id="fundo_0" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#30244F" visible="false" />
-        <Poster id="icon_0" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_home.png" blendColor="#A2A5B5" />
-        <Label id="label_0" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Início" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+        <Poster id="fundo_0" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#143A28" visible="false" />
+        <Poster id="icon_0" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_home.png" blendColor="#AAB8AE" />
+        <Label id="label_0" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Início" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
       </Group>
       <Group id="tab_1" translation="[20, 226]">
-        <Poster id="fundo_1" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#30244F" visible="false" />
-        <Poster id="icon_1" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_film.png" blendColor="#A2A5B5" />
-        <Label id="label_1" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Filmes" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+        <Poster id="fundo_1" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#143A28" visible="false" />
+        <Poster id="icon_1" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_film.png" blendColor="#AAB8AE" />
+        <Label id="label_1" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Filmes e séries" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
       </Group>
       <Group id="tab_2" translation="[20, 302]">
-        <Poster id="fundo_2" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#30244F" visible="false" />
-        <Poster id="icon_2" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_series.png" blendColor="#A2A5B5" />
-        <Label id="label_2" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Séries" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+        <Poster id="fundo_2" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#143A28" visible="false" />
+        <Poster id="icon_2" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_tv.png" blendColor="#AAB8AE" />
+        <Label id="label_2" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Ao vivo" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
       </Group>
       <Group id="tab_3" translation="[20, 378]">
-        <Poster id="fundo_3" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#30244F" visible="false" />
-        <Poster id="icon_3" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_tv.png" blendColor="#A2A5B5" />
-        <Label id="label_3" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Ao vivo" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+        <Poster id="fundo_3" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#143A28" visible="false" />
+        <Poster id="icon_3" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_heart.png" blendColor="#AAB8AE" />
+        <Label id="label_3" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Minha lista" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
       </Group>
       <Group id="tab_4" translation="[20, 454]">
-        <Poster id="fundo_4" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#30244F" visible="false" />
-        <Poster id="icon_4" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_heart.png" blendColor="#A2A5B5" />
-        <Label id="label_4" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Minha lista" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+        <Poster id="fundo_4" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#143A28" visible="false" />
+        <Poster id="icon_4" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_play.png" blendColor="#AAB8AE" />
+        <Label id="label_4" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Assistidos" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
       </Group>
       <Group id="tab_5" translation="[20, 530]">
-        <Poster id="fundo_5" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#30244F" visible="false" />
-        <Poster id="icon_5" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_search.png" blendColor="#A2A5B5" />
-        <Label id="label_5" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Pesquisa" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+        <Poster id="fundo_5" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#143A28" visible="false" />
+        <Poster id="icon_5" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_search.png" blendColor="#AAB8AE" />
+        <Label id="label_5" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Pesquisa" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
       </Group>
       <Group id="tab_6" translation="[20, 606]">
-        <Poster id="fundo_6" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#30244F" visible="false" />
-        <Poster id="icon_6" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_settings.png" blendColor="#A2A5B5" />
-        <Label id="label_6" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Configurações" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+        <Poster id="fundo_6" width="240" height="66" uri="pkg:/images/p_branca.9.png" blendColor="#143A28" visible="false" />
+        <Poster id="icon_6" translation="[20, 18]" width="30" height="30" uri="pkg:/images/icons/i_settings.png" blendColor="#AAB8AE" />
+        <Label id="label_6" translation="[68, 0]" width="165" height="66" vertAlign="center" text="Configurações" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
       </Group>
     </Group>
 
-    <Label translation="[34, 1020]" width="230" height="30" text="ROKU · VERSÃO 4.0.0" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="18" /></Label>
+    <Label translation="[34, 1020]" width="230" height="30" text="ROKU · VERSÃO 4.2.0" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="18" /></Label>
   </children>
 
   <script type="text/brightscript" uri="pkg:/components/views/SideNav.brs" />

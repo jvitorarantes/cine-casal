@@ -13,14 +13,16 @@ sub init()
     m.vodRowList.observeField("rowItemFocused", "onRowItemFocused")
 
     m.currentCategoryIdx = 0
-    m.categories = ["Filmes", "Séries", "Animes", "Doramas", "Novelas", "Novelinhas", "Kids"]
-    m.cores = ["#A78BFA", "#7AA2FF", "#FFB454", "#FF7EB6", "#C792EA", "#FF7EB6", "#7EE787"]
-    m.icones = ["m_movie", "m_live_tv", "m_star", "m_more", "m_favorite", "m_play", "m_star_outline"]
-    m.chaves = ["filmes", "series", "animes", "doramas", "novelas", "novelinhas", "kids"]
+    m.categories = ["Filmes", "Séries", "Animes", "Doramas", "Novelas", "Novelinhas", "Infantil", "Natal"]
+    m.ordemAbas = [7, 0, 1, 3, 6, 2, 4, 5]
+    m.idxNatal = 7
+    m.cores = ["#FF5C5C", "#7AA2FF", "#FFB454", "#FF7EB6", "#C792EA", "#FF7EB6", "#7EE787", "#FF5C5C"]
+    m.icones = ["m_movie", "m_live_tv", "m_star", "m_more", "m_favorite", "m_play", "m_star_outline", "m_star"]
+    m.chaves = ["filmes", "series", "animes", "doramas", "novelas", "novelinhas", "kids", "natal"]
     m.idxNovelinhas = 5
     m.totalEstimado = false
     m.primeiraLinha = {}
-    m.grupos = [[], [], [], [], [], [], []]
+    m.grupos = [[], [], [], [], [], [], [], []]
     ' As novelinhas vêm de uma lista própria (roku/novelinhas.txt).
     m.novelinhas = []
     m.tarefaNovelinhas = CreateObject("roSGNode", "NovelinhasTask")
@@ -111,14 +113,16 @@ sub onAddonRailsChange()
 end sub
 
 sub onCategoryChange()
+    antes = m.currentCategoryIdx
     for i = 0 to m.categories.Count() - 1
         if m.categories[i] = m.top.selectedCategory then m.currentCategoryIdx = i
     end for
+    if m.currentCategoryIdx = antes then return
     if m.grupos <> invalid then montar()
 end sub
 
 sub separar()
-    m.grupos = [[], [], [], [], [], [], []]
+    m.grupos = [[], [], [], [], [], [], [], []]
     allItems = m.top.vodItems
     if allItems = invalid then return
     for each it in allItems
@@ -144,7 +148,7 @@ function textoTitulos(n as Integer) as String
     return n.ToStr() + " títulos"
 end function
 
-sub fileira(raiz as Object, titulo as String, itens as Object, de as Integer, ate as Integer)
+sub fileira(raiz as Object, titulo as String, itens as Object, de as Integer, ate as Integer, ranquear = false as Boolean)
     if ate >= itens.Count() then ate = itens.Count() - 1
     if de > ate then return
     linha = raiz.CreateChild("ContentNode")
@@ -154,27 +158,34 @@ sub fileira(raiz as Object, titulo as String, itens as Object, de as Integer, at
         no = linha.CreateChild("ContentNode")
         no.title = it.title
         if it.poster <> invalid then no.hdPosterUrl = it.poster
-        no.addFields({ itemType: "vod", rawItem: it })
+        if ranquear then
+            no.addFields({ itemType: "vod", rawItem: it, rank: i - de + 1 })
+        else
+            no.addFields({ itemType: "vod", rawItem: it })
+        end if
     end for
 end sub
+
+' Índice do gênero (no filtro) pelo nome; -1 se a fileira for temática (Lançamentos, Clássicos...).
+function indiceDoGenero(nome as String) as Integer
+    if m.generos = invalid then return -1
+    for i = 0 to m.generos.Count() - 1
+        if m.generos[i] = nome then return i
+    end for
+    return -1
+end function
 
 sub montar()
     if m.grupos = invalid then return
     raiz = CreateObject("roSGNode", "ContentNode")
     cats = raiz.CreateChild("ContentNode")
-    cats.title = "Categorias"
-    for i = 0 to m.categories.Count() - 1
-        g = m.grupos[i]
-        if i = m.idxNovelinhas then g = m.novelinhas
-        ' Novelas, Novelinhas e Kids só aparecem quando a lista traz o arquivo delas.
-        if i < 4 or totalDaCategoria(i) > 0 then
-            capas = []
-            for c = 0 to 3
-                if c < g.Count() and g[c].poster <> invalid then capas.Push(g[c].poster)
-            end for
+    cats.title = "Abas"
+    for each i in m.ordemAbas
+        ' Novelas, Novelinhas e Infantil só aparecem quando a lista traz o arquivo delas.
+        if i < 4 or i = m.idxNatal or totalDaCategoria(i) > 0 then
             no = cats.CreateChild("ContentNode")
             no.title = m.categories[i]
-            no.addFields({ itemType: "categoria", indice: i, subTitulo: textoTitulos(totalDaCategoria(i)), cor: m.cores[i], icone: "pkg:/images/icons/" + m.icones[i] + ".png", capas: capas })
+            no.addFields({ itemType: "aba", indice: i, ativo: (i = m.currentCategoryIdx) })
         end if
     end for
 
@@ -208,6 +219,21 @@ sub montar()
         AjustarFileiras(m.vodRowList, raiz)
         m.vodRowList.content = raiz
         mostrarCategoria(m.currentCategoryIdx)
+        return
+    end if
+
+    ' Natal: só as abas e os títulos natalinos (filmes e séries), do mais recente ao mais antigo.
+    if m.currentCategoryIdx = m.idxNatal then
+        m.geracao = m.geracao + 1
+        m.linhas = {}
+        espera = raiz.CreateChild("ContentNode")
+        espera.title = "Buscando títulos de Natal…"
+        esperar(espera)
+        AjustarFileiras(m.vodRowList, raiz)
+        m.vodRowList.content = raiz
+        mostrarCategoria(m.currentCategoryIdx)
+        m.pedidoId = m.pedidoId + 1
+        m.filtro.pedido = { id: m.pedidoId, categoria: "filmes", modo: "natal" }
         return
     end if
 
@@ -252,20 +278,31 @@ sub montar()
         fileira(raiz, "Continuar assistindo", cont, 0, cont.Count() - 1)
     end if
 
-    fileira(raiz, "Em alta", g, 0, 19)
+    fileira(raiz, "Top 10 · Em alta", g, 0, 9, true)
 
     ' Fileiras por gênero (Terror, Romance, Comédia...), como num streaming.
     gen = m.fileirasGenero[m.chaves[m.currentCategoryIdx]]
     if gen <> invalid then
+        ehSerie = (m.chaves[m.currentCategoryIdx] <> "filmes")
         for each gr in gen
             linhaG = raiz.CreateChild("ContentNode")
-            linhaG.title = gr.title
+            linhaG.title = "Top 10 · " + gr.title
+            n = 0
             for each it in gr.items
+                n = n + 1
+                if n > 10 then exit for
                 noG = linhaG.CreateChild("ContentNode")
                 noG.title = it.title
                 noG.hdPosterUrl = it.poster
-                noG.addFields({ itemType: "vod", rawItem: { title: it.title, letter: "", isSeries: (m.chaves[m.currentCategoryIdx] <> "filmes"), year: it.year, poster: it.poster, backdrop: it.backdrop } })
+                noG.addFields({ itemType: "vod", rank: n, rawItem: { title: it.title, letter: "", isSeries: ehSerie, year: it.year, poster: it.poster, backdrop: it.backdrop } })
             end for
+            ' Depois do Top 10 de um gênero: "Ver mais" abre a lista completa dele.
+            gi = indiceDoGenero(gr.title)
+            if gi >= 0 then
+                mais = linhaG.CreateChild("ContentNode")
+                mais.title = "Ver mais de " + gr.title
+                mais.addFields({ itemType: "vermais", genero: gi, generoNome: gr.title })
+            end if
         end for
     end if
 
@@ -420,7 +457,9 @@ sub mostrarCategoria(i as Integer)
     desc = "Lançamentos, clássicos e tudo entre eles, dublados e legendados."
     u = LoadPreferences().urlFilmes
     enabledCount = GetEnabledAddons().Count()
-    if totalDaCategoria(i) = 0 then
+    if i = m.idxNatal then
+        desc = "Filmes e séries de Natal, do mais recente ao mais antigo."
+    else if totalDaCategoria(i) = 0 then
         if (u = invalid or u = "") and enabledCount > 0 then
             desc = "Nenhum título nesta categoria ainda. Explore os catálogos dos seus Addons Stremio ou TMDB."
         else if u = invalid or u = "" then
@@ -436,8 +475,12 @@ sub mostrarCategoria(i as Integer)
         desc = "Minisséries em pé, de um minuto por episódio. Cima e baixo trocam de episódio."
     else if i = 6 then
         desc = "Desenhos, animações e filmes para a família, com classificação livre."
+    else if i = m.idxNatal then
+        desc = "Filmes e séries de Natal, dos lançamentos aos clássicos, do mais recente ao mais antigo."
     end if
-    m.heroBanner.featuredItem = { title: m.categories[i], genres: textoTitulos(totalDaCategoria(i)), overview: desc, semFundo: true }
+    infoTitulos = textoTitulos(totalDaCategoria(i))
+    if i = m.idxNatal then infoTitulos = "Natal"
+    m.heroBanner.featuredItem = { title: m.categories[i], genres: infoTitulos, overview: desc, semFundo: true }
 end sub
 
 function noEm(coords as Dynamic) as Dynamic
@@ -459,8 +502,10 @@ end sub
 sub aplicarDestaque()
     no = noEm(m.vodRowList.rowItemFocused)
     if no = invalid then return
-    if no.itemType = "categoria" then
+    if no.itemType = "aba" then
         mostrarCategoria(no.indice)
+    else if no.itemType = "vermais" then
+        return
     else if no.rawItem <> invalid then
         m.heroBanner.featuredItem = no.rawItem
     end if
@@ -476,15 +521,27 @@ sub onRowItemSelected()
         abrirLista(no.campo)
         return
     end if
-    if no.itemType = "categoria" then
+    if no.itemType = "vermais" then
+        m.filtros = filtrosVazios()
+        m.filtros.genero = no.genero
+        m.filtros.generoNome = no.generoNome
+        montar()
+        m.vodRowList.jumpToRowItem = [2, 0]
+        return
+    end if
+    if no.itemType = "aba" then
         if no.indice <> m.currentCategoryIdx then
             m.currentCategoryIdx = no.indice
+            m.top.selectedCategory = m.categories[no.indice]
             montar()
         end if
         if m.vodRowList.content <> invalid and m.vodRowList.content.getChildCount() > 2 then
             m.vodRowList.jumpToRowItem = [2, 0]
         else
-            m.vodRowList.jumpToRowItem = [0, no.indice]
+            coluna = 0
+            sel = m.vodRowList.rowItemSelected
+            if sel <> invalid and sel.Count() >= 2 then coluna = sel[1]
+            m.vodRowList.jumpToRowItem = [0, coluna]
         end if
     else if no.rawItem <> invalid then
         if no.rawItem.novelinha = true then
@@ -612,12 +669,15 @@ sub pedirFiltro()
 end sub
 
 sub onResultadoFiltro()
-    if m.filtro.feito <> m.pedidoId or not filtrando() then return
+    natal = (m.currentCategoryIdx = m.idxNatal)
+    if m.filtro.feito <> m.pedidoId or (not natal and not filtrando()) then return
     raiz = m.vodRowList.content
     if raiz = invalid then return
-    ' Mantém categorias e filtros; troca o resto pelos resultados.
-    while raiz.getChildCount() > 2
-        raiz.removeChildIndex(2)
+    ' Mantém as abas (e os filtros, fora do Natal); troca o resto pelos resultados.
+    manter = 2
+    if natal then manter = 1
+    while raiz.getChildCount() > manter
+        raiz.removeChildIndex(manter)
     end while
     novos = m.filtro.resultado
     if novos = invalid or novos.getChildCount() = 0 then

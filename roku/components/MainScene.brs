@@ -16,6 +16,14 @@ sub init()
     salvo = GetRegistry().Read("brilho_app")
     if salvo <> invalid and salvo <> "" then m.top.brilho = salvo.ToInt()
 
+    ' Tela de carregamento: some quando canais e destaques chegam (ou em 15 s)
+    m.carregando = m.top.findNode("carregando")
+    m.timerCarregando = m.top.findNode("timerCarregando")
+    m.timerCarregando.observeField("fire", "fecharCarregando")
+    m.timerCarregando.control = "start"
+    m.prontoCanais = false
+    m.prontoDestaques = false
+
     m.topNavBar.observeField("itemSelected", "onTopNavSelected")
     m.topNavBar.observeField("focusRightRequested", "onFocusDownFromNav")
     m.connectServer.observeField("receivedCommand", "onConnectCommand")
@@ -249,7 +257,20 @@ sub soltarTarefa(evt as Object)
     end for
 end sub
 
+sub verificarPronto()
+    if m.prontoCanais and m.prontoDestaques then fecharCarregando()
+end sub
+
+sub fecharCarregando()
+    if m.carregando = invalid or not m.carregando.visible then return
+    m.timerCarregando.control = "stop"
+    m.carregando.visible = false
+    if m.currentScreenNode <> invalid and not m.topNavBar.hasFocus() then m.currentScreenNode.setFocus(true)
+end sub
+
 sub onChannelsLoaded(evt as Object)
+    m.prontoCanais = true
+    verificarPronto()
     m.canaisCatalogo = evt.getData()
     soltarTarefa(evt)
     juntarCanais()
@@ -361,6 +382,8 @@ sub onArvorePronta(evt as Object)
 end sub
 
 sub onDestaquesLoaded(evt as Object)
+    m.prontoDestaques = true
+    verificarPronto()
     d = evt.getData()
     if d <> invalid and Type(d) = "roArray" then
         m.localDestaques = d
@@ -432,12 +455,10 @@ end sub
 
 function screenToNavIndex(name as String) as Integer
     if name = "home" then return 0
-    if name = "vod" then
-        if m.vodCategoria = "Séries" then return 2
-        return 1
-    end if
-    if name = "live" or name = "guide" then return 3
-    if name = "favorites" or name = "historico" then return 4
+    if name = "vod" then return 1
+    if name = "live" or name = "guide" then return 2
+    if name = "favorites" then return 3
+    if name = "historico" then return 4
     if name = "search" then return 5
     if name = "settings" or name = "minhas" or name = "addons" then return 6
     return 0
@@ -458,6 +479,7 @@ sub switchScreen(screenName as String, params = invalid as Dynamic)
 
     ' Remove tela atual do container se houver e encerra tarefas de vídeo pendentes
     if m.currentScreenNode <> invalid then
+        if m.currentScreenName = "vod" then m.vodCategoria = m.currentScreenNode.selectedCategory
         m.currentScreenNode.unobserveField("telaCheia")
         m.currentScreenNode.callFunc("cleanUp")
         m.screensContainer.removeChild(m.currentScreenNode)
@@ -630,8 +652,57 @@ end sub
 ' ----- Interações de Telas -----
 
 sub onHomeItemSelected(evt as Object)
-    item = evt.getData()
-    switchScreen("ficha", item)
+    abrirTitulo(evt.getData())
+end sub
+
+' Item de "Continuar assistindo" (tem posição e duração salvas): retoma na hora,
+' no episódio e no minuto/segundo em que parou. Os demais abrem a ficha.
+function ehProgresso(item as Object) as Boolean
+    if item = invalid then return false
+    if item.position = invalid or item.duration = invalid or item.percent = invalid then return false
+    return item.percent > 2 and item.percent < 92 and item.position > 0
+end function
+
+sub abrirTitulo(item as Object)
+    if ehProgresso(item) then
+        retomarProgresso(item)
+    else
+        switchScreen("ficha", item)
+    end if
+end sub
+
+sub retomarProgresso(p as Object)
+    temporada = 0
+    episodio = 0
+    if p.season <> invalid then temporada = p.season
+    if p.episode <> invalid then episodio = p.episode
+    serie = false
+    if p.isSeries <> invalid then serie = p.isSeries
+    if serie and temporada < 1 then temporada = 1
+    if serie and episodio < 1 then episodio = 1
+    letra = ""
+    if p.letter <> invalid then letra = p.letter
+    titEp = ""
+    if p.episodeTitle <> invalid then titEp = p.episodeTitle
+    req = {
+        title: p.title,
+        letter: letra,
+        poster: p.poster,
+        year: "",
+        resumePos: p.position,
+        isSeries: serie,
+        season: temporada,
+        episode: episodio,
+        episodeTitle: titEp,
+        id: "",
+        tmdbId: "",
+        imdbId: "",
+        rawId: "",
+        rawVideoId: "",
+        episodeCount: 0
+    }
+    AddHistory("vod", req)
+    switchScreen("player", req)
 end sub
 
 sub onHomePlayRequested(evt as Object)
@@ -641,8 +712,7 @@ sub onHomePlayRequested(evt as Object)
 end sub
 
 sub onVodItemSelected(evt as Object)
-    item = evt.getData()
-    switchScreen("ficha", item)
+    abrirTitulo(evt.getData())
 end sub
 
 sub onNovelinhaSelected(evt as Object)
@@ -702,13 +772,8 @@ end sub
 ' ----- Top Navigation Bar (TV Box style) -----
 
 sub onTopNavSelected(evt as Object)
-    itemKey = evt.getData()
-    destino = itemKey
-    if itemKey = "filmes" or itemKey = "series" then
-        destino = "vod"
-        if itemKey = "series" then m.vodCategoria = "Séries" else m.vodCategoria = "Filmes"
-    end if
-    if m.currentScreenName <> destino or destino = "vod" then
+    destino = evt.getData()
+    if m.currentScreenName <> destino then
         switchScreen(destino)
     end if
     if m.topNavBar <> invalid then m.topNavBar.setFocus(false)
@@ -751,7 +816,9 @@ sub onGuiaVoltar()
 end sub
 
 sub onLiveHomeRequested()
-    switchScreen("live")
+    ' Voltar na TV ao vivo em tela cheia sai do canal e vai para o Início
+    ' (antes recriava a própria tela de canais e parecia sair e voltar).
+    switchScreen("home")
 end sub
 
 sub onSairDoApp()
@@ -1050,6 +1117,9 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
     if not press then return false
 
+    ' Enquanto carrega, as teclas não fazem nada (Voltar sai do app como de costume).
+    if m.carregando <> invalid and m.carregando.visible and key <> "back" then return true
+
     ' Foco no menu lateral: Voltar leva ao Início (ou fecha o menu sobre a TV ao vivo)
     if m.topNavBar <> invalid and m.topNavBar.hasFocus() then
         if key = "back" then
@@ -1084,7 +1154,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             return true
         else if m.currentScreenName = "live" and m.topNavBar <> invalid then
             ' Sobre a TV ao vivo o menu lateral aparece por cima
-            m.topNavBar.selectedIndex = 3
+            m.topNavBar.selectedIndex = 2
             m.topNavBar.visible = true
             m.topNavBar.setFocus(true)
             return true

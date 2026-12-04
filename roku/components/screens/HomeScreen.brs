@@ -34,7 +34,13 @@ sub saudar()
     texto = "Boa noite"
     if h >= 5 and h < 12 then texto = "Bom dia"
     if h >= 12 and h < 18 then texto = "Boa tarde"
-    m.heroBanner.featuredItem = { title: texto, genres: "O que vamos assistir?", semFundo: true, eyebrow: "The Original TV" }
+    eyebrow = "The Original TV"
+    pergunta = "O que vamos assistir?"
+    if agora.GetMonth() = 12 or (agora.GetMonth() = 1 and agora.GetDayOfMonth() <= 6) then
+        eyebrow = "Feliz Natal"
+        pergunta = "Feliz Natal e boas festas! O que vamos assistir?"
+    end if
+    m.heroBanner.featuredItem = { title: texto, genres: pergunta, semFundo: true, eyebrow: eyebrow }
 end sub
 
 sub onFocusedChildChange()
@@ -75,7 +81,10 @@ sub montarFileiras()
     if inProg <> invalid and inProg.Count() > 0 then
         rowProg = rootNode.CreateChild("ContentNode")
         rowProg.title = "Continuar assistindo"
+        contaProg = 0
         for each p in inProg
+            contaProg = contaProg + 1
+            if contaProg > 20 then exit for
             itemNode = rowProg.CreateChild("ContentNode")
             itemNode.title = p.title
             itemPerc = 0
@@ -92,7 +101,7 @@ sub montarFileiras()
     if channels <> invalid and channels.Count() > 0 then
         rowLive = rootNode.CreateChild("ContentNode")
         rowLive.title = "Ao vivo agora"
-        maxChannels = 16
+        maxChannels = 12
         if channels.Count() < maxChannels then maxChannels = channels.Count()
 
         epg = m.top.epgMap
@@ -128,7 +137,10 @@ sub montarFileiras()
     if favVod <> invalid and favVod.Count() > 0 then
         rowFav = rootNode.CreateChild("ContentNode")
         rowFav.title = "Favoritos"
+        contaFav = 0
         for each f in favVod
+            contaFav = contaFav + 1
+            if contaFav > 20 then exit for
             itemNode = rowFav.CreateChild("ContentNode")
             itemNode.title = f.title
             if f.poster <> invalid and f.poster <> "" then
@@ -146,7 +158,10 @@ sub montarFileiras()
         for each rail in rails
             rowNode = rootNode.CreateChild("ContentNode")
             rowNode.title = rail.title
+            contaItens = 0
             for each it in rail.items
+                contaItens = contaItens + 1
+                if contaItens > 24 then exit for
                 itemNode = rowNode.CreateChild("ContentNode")
                 itemNode.title = it.title
                 if it.poster <> invalid then itemNode.hdPosterUrl = it.poster
@@ -159,8 +174,12 @@ sub montarFileiras()
     m.contentRowList.content = rootNode
 
     ' Sem nada para mostrar e sem nenhuma lista nem addons ativos: mostra onboarding.
-    prefs = LoadPreferences()
-    semListas = (rootNode.GetChildCount() = 0) and (LoadMinhasListas().Count() = 0) and (prefs.urlCanais = "") and (prefs.urlFilmes = "") and (GetEnabledAddons().Count() = 0)
+    ' Só consulta o registro (lento) quando a Home ficou sem nada.
+    semListas = false
+    if rootNode.GetChildCount() = 0 then
+        prefs = LoadPreferences()
+        if LoadMinhasListas().Count() = 0 and prefs.urlCanais = "" and prefs.urlFilmes = "" and GetEnabledAddons().Count() = 0 then semListas = true
+    end if
     m.boasVindas.visible = semListas
     m.botoesBoasVindas.visible = semListas
     m.contentRowList.visible = not semListas

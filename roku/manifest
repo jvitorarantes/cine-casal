@@ -1,7 +1,7 @@
 title=The Original TV
 subtitle=Canais ao Vivo e Acervo
 major_version=4
-minor_version=0
+minor_version=2
 build_version=0
 ui_resolutions=fhd
 mm_icon_focus_hd=pkg:/images/icon_hd.png
@@ -10,6 +10,6 @@ mm_icon_focus_fhd=pkg:/images/icon_fhd.png
 mm_icon_side_fhd=pkg:/images/icon_fhd.png
 splash_screen_fhd=pkg:/images/splash_fhd.png
 splash_screen_hd=pkg:/images/splash_hd.png
-splash_color=#090B12
+splash_color=#08110C
 splash_min_time=1200
 requires_audioperf=5.1

@@ -12,18 +12,18 @@
 
       <!-- Card Central -->
       <Group translation="[660, 360]">
-        <Rectangle width="600" height="360" color="#121520" />
-        <Rectangle translation="[0, 0]" width="600" height="4" color="#A78BFA" />
+        <Rectangle width="600" height="360" color="#0F1913" />
+        <Rectangle translation="[0, 0]" width="600" height="4" color="#FF5C5C" />
 
         <Label translation="[0, 40]" width="600" text="Bloqueio Parental" color="#FFFFFF" horizAlign="center"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="38" /></Label>
-        <Label translation="[40, 95]" width="520" text="Digite o PIN de 4 dígitos para desbloquear este canal:" color="#A2A5B5" horizAlign="center"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="22" /></Label>
+        <Label translation="[40, 95]" width="520" text="Digite o PIN de 4 dígitos para desbloquear este canal:" color="#AAB8AE" horizAlign="center"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="22" /></Label>
 
         <!-- 4 Círculos de Dígitos -->
         <Group id="dotsGroup" translation="[190, 160]">
-          <Rectangle id="dot_0" translation="[0, 0]" width="36" height="36" color="#292C3A" />
-          <Rectangle id="dot_1" translation="[60, 0]" width="36" height="36" color="#292C3A" />
-          <Rectangle id="dot_2" translation="[120, 0]" width="36" height="36" color="#292C3A" />
-          <Rectangle id="dot_3" translation="[180, 0]" width="36" height="36" color="#292C3A" />
+          <Rectangle id="dot_0" translation="[0, 0]" width="36" height="36" color="#2B3B31" />
+          <Rectangle id="dot_1" translation="[60, 0]" width="36" height="36" color="#2B3B31" />
+          <Rectangle id="dot_2" translation="[120, 0]" width="36" height="36" color="#2B3B31" />
+          <Rectangle id="dot_3" translation="[180, 0]" width="36" height="36" color="#2B3B31" />
         </Group>
 
         <!-- Mensagem de Erro -->

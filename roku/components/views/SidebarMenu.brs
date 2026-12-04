@@ -45,9 +45,9 @@ sub updateVisuals(index as Integer)
     for i = 0 to 7
         labelNode = m.top.findNode("label_" + i.ToStr())
         if i = index then
-            if labelNode <> invalid then labelNode.color = "#A78BFA"
+            if labelNode <> invalid then labelNode.color = "#FF5C5C"
         else
-            if labelNode <> invalid then labelNode.color = "#A2A5B5"
+            if labelNode <> invalid then labelNode.color = "#AAB8AE"
         end if
     end for
 end sub

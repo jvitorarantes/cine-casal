@@ -15,8 +15,8 @@ sub onFoco()
     f = m.top.focusPercent > 0.5 and m.top.listHasFocus
     m.fundo.visible = f
     if f then
-        m.titulo.color = "#090B12" : m.valor.color = "#292C3A"
+        m.titulo.color = "#08110C" : m.valor.color = "#2B3B31"
     else
-        m.titulo.color = "#FFFFFF" : m.valor.color = "#A2A5B5"
+        m.titulo.color = "#FFFFFF" : m.valor.color = "#AAB8AE"
     end if
 end sub

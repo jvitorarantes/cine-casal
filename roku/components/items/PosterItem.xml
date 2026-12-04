@@ -9,15 +9,17 @@
   </interface>
 
   <children>
-    <Poster id="moldura" width="272" height="472" uri="pkg:/images/p_foco.9.png" blendColor="#C4B5FD" visible="false" />
-    <Poster id="fundo" translation="[12, 12]" width="248" height="380" uri="pkg:/images/p_card.9.png" blendColor="#252638" />
-    <Label id="inicial" translation="[12, 12]" width="248" height="380" horizAlign="center" vertAlign="center" color="#A78BFA"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="68" /></Label>
+    <Poster id="moldura" width="272" height="472" uri="pkg:/images/p_foco.9.png" blendColor="#FFD166" visible="false" />
+    <Poster id="fundo" translation="[12, 12]" width="248" height="380" uri="pkg:/images/p_card.9.png" blendColor="#1F2D25" />
+    <Label id="inicial" translation="[12, 12]" width="248" height="380" horizAlign="center" vertAlign="center" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="68" /></Label>
     <Poster id="poster" translation="[12, 12]" width="248" height="380" loadWidth="248" loadHeight="380" loadDisplayMode="scaleToZoom" />
     <Poster id="canto" translation="[12, 12]" width="248" height="380" uri="pkg:/images/p_canto.9.png" />
-    <Rectangle id="progressTrack" translation="[12, 384]" width="248" height="8" color="#292C3A" visible="false" />
-    <Rectangle id="progressBar" translation="[12, 384]" width="0" height="8" color="#A78BFA" visible="false" />
+    <Rectangle id="progressTrack" translation="[12, 384]" width="248" height="8" color="#2B3B31" visible="false" />
+    <Rectangle id="progressBar" translation="[12, 384]" width="0" height="8" color="#FF5C5C" visible="false" />
+    <Poster id="rankFundo" translation="[22, 22]" width="64" height="50" uri="pkg:/images/p_branca.9.png" blendColor="#C0262D" visible="false" />
+    <Label id="rankNum" translation="[22, 22]" width="64" height="50" horizAlign="center" vertAlign="center" color="#FFFFFF" visible="false"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
     <Label id="title" translation="[18, 398]" width="236" height="32" maxLines="1" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="24" /></Label>
-    <Label id="sub" translation="[18, 432]" width="236" height="26" maxLines="1" visible="false" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="20" /></Label>
+    <Label id="sub" translation="[18, 432]" width="236" height="26" maxLines="1" visible="false" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="20" /></Label>
   </children>
 
   <script type="text/brightscript" uri="pkg:/components/items/PosterItem.brs" />

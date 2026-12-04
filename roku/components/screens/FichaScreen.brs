@@ -145,10 +145,13 @@ sub onItemChange()
 
     ' Progresso salvo ("Continuar Assistindo")
     prog = GetVODProgress(item.title)
-    if prog <> invalid and prog.position > 60 then
+    if prog <> invalid and prog.position > 5 then
         m.resumeBtnGroup.visible = true
-        minRemaining = Int(prog.position / 60)
-        m.resumeBtnText.text = "Continuar (" + minRemaining.ToStr() + "m)"
+        rotulo = "Continuar"
+        if item.isSeries = true and prog.season <> invalid and prog.season > 0 and prog.episode <> invalid and prog.episode > 0 then
+            rotulo = rotulo + " T" + prog.season.ToStr() + ":E" + prog.episode.ToStr()
+        end if
+        m.resumeBtnText.text = rotulo + Chr(10) + TempoMinSeg(prog.position)
         m.versionBtnGroup.translation = [552, 0]
         m.sourcesBtnGroup.translation = [858, 0]
         m.favBtnGroup.translation = [1094, 0]
@@ -484,7 +487,7 @@ sub updateFocusVisuals()
     ' Cores de destaque nos botões
     if isBtns and m.focusedButton = 0 then
         m.playBtnBg.blendColor = "#FFFFFF"
-        m.playBtnText.color = "#090B12"
+        m.playBtnText.color = "#08110C"
     else
         m.playBtnBg.blendColor = "#FFFFFF24"
         m.playBtnText.color = "#FFFFFF"
@@ -492,7 +495,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 1 then
         m.resumeBtnBg.blendColor = "#FFFFFF"
-        m.resumeBtnText.color = "#090B12"
+        m.resumeBtnText.color = "#08110C"
     else
         m.resumeBtnBg.blendColor = "#FFFFFF24"
         m.resumeBtnText.color = "#FFFFFF"
@@ -500,7 +503,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 2 then
         m.versionBtnBg.blendColor = "#FFFFFF"
-        m.versionBtnText.color = "#090B12"
+        m.versionBtnText.color = "#08110C"
     else
         m.versionBtnBg.blendColor = "#FFFFFF24"
         m.versionBtnText.color = "#FFFFFF"
@@ -508,7 +511,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 3 then
         m.sourcesBtnBg.blendColor = "#FFFFFF"
-        m.sourcesBtnText.color = "#090B12"
+        m.sourcesBtnText.color = "#08110C"
     else
         m.sourcesBtnBg.blendColor = "#FFFFFF24"
         m.sourcesBtnText.color = "#FFFFFF"
@@ -516,7 +519,7 @@ sub updateFocusVisuals()
 
     if isBtns and m.focusedButton = 4 then
         m.favBtnBg.blendColor = "#FFFFFF"
-        m.favBtnText.color = "#090B12"
+        m.favBtnText.color = "#08110C"
     else
         m.favBtnBg.blendColor = "#FFFFFF24"
         m.favBtnText.color = "#FFFFFF"
@@ -839,3 +842,19 @@ end sub
 sub cleanUp()
     stopAsyncTasks()
 end sub
+
+
+' 754 -> "12:34"; com uma hora ou mais -> "1:02:03"
+function TempoMinSeg(seg as Integer) as String
+    h = Int(seg / 3600)
+    mi = Int((seg mod 3600) / 60)
+    se = seg mod 60
+    ss = se.ToStr()
+    if se < 10 then ss = "0" + ss
+    if h > 0 then
+        mm = mi.ToStr()
+        if mi < 10 then mm = "0" + mm
+        return h.ToStr() + ":" + mm + ":" + ss
+    end if
+    return mi.ToStr() + ":" + ss
+end function

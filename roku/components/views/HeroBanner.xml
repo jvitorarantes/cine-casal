@@ -7,17 +7,16 @@
   <children>
     <!-- Cartão de destaque do design 2.0 (imagem real, degradê à esquerda e embaixo) -->
     <Group translation="[40, 36]">
-      <Poster width="1560" height="380" uri="pkg:/images/p_branca.9.png" blendColor="#19182A" />
+      <Poster width="1560" height="380" uri="pkg:/images/p_branca.9.png" blendColor="#101A14" />
       <Poster id="backdropPoster" width="1560" height="380" loadWidth="1040" loadHeight="253" loadDisplayMode="scaleToZoom" />
-      <Poster id="veu" width="1560" height="380" uri="pkg:/images/degrade_lado.png" blendColor="#090B12" visible="false" />
-      <Poster width="1560" height="260" translation="[0, 120]" uri="pkg:/images/degrade_baixo.png" blendColor="#090B12" />
-      <Label id="eyebrowLabel" translation="[52, 44]" width="900" height="24" text="DESTAQUE DO CATÁLOGO" color="#A78BFA"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="18" /></Label>
+      <Poster id="veu" width="1560" height="380" uri="pkg:/images/degrade_lado.png" blendColor="#08110C" visible="false" />
+      <Label id="eyebrowLabel" translation="[52, 44]" width="900" height="24" text="DESTAQUE DO CATÁLOGO" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="18" /></Label>
       <Label id="titleLabel" translation="[52, 80]" width="1000" height="72" maxLines="1" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="58" /></Label>
       <Label id="genreLabel" translation="[52, 166]" width="1000" height="32" color="#D0CFDB"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="24" /></Label>
       <Label id="overviewLabel" translation="[52, 212]" width="820" height="96" maxLines="3" wrap="true" color="#D0CFDB"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="24" /></Label>
-      <Poster translation="[52, 320]" width="150" height="44" uri="pkg:/images/p_branca.9.png" blendColor="#7545E8" />
+      <Poster translation="[52, 320]" width="150" height="44" uri="pkg:/images/p_branca.9.png" blendColor="#C0262D" />
       <Label translation="[52, 320]" width="150" height="44" horizAlign="center" vertAlign="center" text="OK  Abrir" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
-      <Poster translation="[214, 320]" width="230" height="44" uri="pkg:/images/p_branca.9.png" blendColor="#151824" />
+      <Poster translation="[214, 320]" width="230" height="44" uri="pkg:/images/p_branca.9.png" blendColor="#111C15" />
       <Label translation="[214, 320]" width="230" height="44" horizAlign="center" vertAlign="center" text="*  Minha lista" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="22" /></Label>
     </Group>
   </children>

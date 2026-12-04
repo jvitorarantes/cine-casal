@@ -11,6 +11,8 @@
     <field id="playPauseRequested" type="boolean" value="false" alwaysNotify="true" />
     <field id="seekRequested" type="integer" value="0" alwaysNotify="true" />
     <field id="isOpen" type="boolean" value="false" onChange="onOpenChange" />
+    <!-- Foco no botão "Próximo episódio" (Cima seleciona, OK passa o episódio) -->
+    <field id="botaoProximo" type="boolean" value="false" onChange="onBotaoProximo" />
     <field id="seekHint" type="string" value="" onChange="onSeekHint" />
     <field id="seekThumb" type="string" value="" onChange="onSeekHint" />
   </interface>
@@ -22,24 +24,25 @@
 
       <!-- Topo do OSD: Título e Detalhes -->
       <Label id="titleLabel" translation="[80, 790]" width="1400" text="" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="44" /></Label>
-      <Label id="subLabel" translation="[80, 845]" width="1200" text="Detalhes" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
+      <Label id="subLabel" translation="[80, 845]" width="1200" text="Detalhes" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
 
       <!-- Botão Pular Abertura (+85s) -->
       <Group id="skipIntroBtn" translation="[1560, 800]" visible="false">
+        <Poster id="skipIntroFoco" translation="[-8, -8]" width="316" height="88" uri="pkg:/images/p_foco.9.png" blendColor="#FFD166" visible="false" />
         <Poster id="skipIntroBg" width="300" height="72" uri="pkg:/images/p_btn.9.png" />
-        <Label id="skipIntroText" width="300" height="72" vertAlign="center" text="▲  Próximo episódio" color="#090B12" horizAlign="center"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="28" /></Label>
+        <Label id="skipIntroText" width="300" height="72" vertAlign="center" text="▲  Próximo episódio" color="#08110C" horizAlign="center"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="28" /></Label>
       </Group>
 
       <!-- Barra de Progresso / Scrub Bar -->
       <Group translation="[80, 920]">
         <Rectangle width="1760" height="8" color="#FFFFFF33" />
-        <Rectangle id="progressBar" width="0" height="8" color="#A78BFA" />
+        <Rectangle id="progressBar" width="0" height="8" color="#FF5C5C" />
         <Rectangle id="scrubHead" translation="[0, -4]" width="16" height="16" color="#FFFFFF" />
       </Group>
 
       <!-- Contadores de Tempo -->
       <Label id="timeCurrentLabel" translation="[80, 945]" text="00:00" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
-      <Label id="timeRemainingLabel" translation="[1720, 945]" width="120" text="-00:00" color="#A2A5B5" horizAlign="right"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
+      <Label id="timeRemainingLabel" translation="[1720, 945]" width="120" text="-00:00" color="#AAB8AE" horizAlign="right"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
 
       <!-- Controles inferiores com botões -->
       <Label id="dicaTeclas" translation="[80, 990]" width="1760" text="OK pausa  ·  ◀ ▶ volta e avança (segure para ir mais rápido)  ·  * áudio, legendas e fontes" color="#7B8794"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="24" /></Label>

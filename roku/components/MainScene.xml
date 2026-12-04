@@ -9,7 +9,7 @@
 
   <children>
     <!-- Fundo base da aplicação -->
-    <Rectangle id="sceneBg" width="1920" height="1080" color="#090B12" />
+    <Rectangle id="sceneBg" width="1920" height="1080" color="#08110C" />
 
     <!-- Container de Telas Ativas -->
     <Group id="screensContainer" translation="[280, 0]" />
@@ -22,6 +22,17 @@
 
     <!-- Servidor Original Connect (Porta 8999) -->
     <ConnectTask id="connectServer" />
+
+    <!-- Tela de carregamento: cobre tudo até os títulos e canais estarem prontos -->
+    <Group id="carregando">
+      <Rectangle width="1920" height="1080" color="#08110C" />
+      <Poster translation="[700, 450]" width="96" height="96" uri="pkg:/images/p_branca.9.png" blendColor="#C0262D" />
+      <Poster translation="[726, 474]" width="48" height="48" uri="pkg:/images/icons/i_play.png" />
+      <Label translation="[820, 452]" width="500" height="48" text="THE ORIGINAL" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="44" /></Label>
+      <Label translation="[820, 498]" width="500" height="48" text="TV" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="44" /></Label>
+      <Label id="carregandoTexto" translation="[0, 640]" width="1920" horizAlign="center" text="Carregando títulos…" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" /></Label>
+    </Group>
+    <Timer id="timerCarregando" duration="15" repeat="false" />
 
     <!-- Véu do brilho do app: por cima de tudo. -->
     <Rectangle id="veuBrilho" width="1920" height="1080" color="0x000000FF" opacity="0" visible="false" focusable="true" />
