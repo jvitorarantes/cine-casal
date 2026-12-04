@@ -41,7 +41,7 @@ sub onItemChange()
     dados = []
     if textoDe(item, "year") <> "" then dados.Push(textoDe(item, "year"))
     if textoDe(item, "genres") <> "" then dados.Push(textoDe(item, "genres"))
-    if textoDe(item, "rating") <> "" then dados.Push("★ " + textoDe(item, "rating"))
+    if textoDe(item, "rating") <> "" then dados.Push("Nota " + textoDe(item, "rating"))
     m.genreLabel.text = dados.Join("  ·  ")
     m.overviewLabel.text = textoDe(item, "overview")
 end sub

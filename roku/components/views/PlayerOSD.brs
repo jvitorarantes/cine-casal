@@ -25,9 +25,9 @@ sub onDataChange()
     m.subLabel.text = m.top.subtitle
     m.skipIntroBtn.visible = m.top.isSeries
     if m.top.isSeries then
-        m.dicaTeclas.text = "OK pausa  ·  ◀ ▶ volta e avança (segure para ir mais rápido)  ·  ▲ e OK: próximo episódio  ·  * opções"
+        m.dicaTeclas.text = "OK pausa  ·  Esquerda e Direita voltam e avançam (segure para ir mais rápido)  ·  Cima e OK: próximo episódio  ·  * opções"
     else
-        m.dicaTeclas.text = "OK pausa  ·  ◀ ▶ volta e avança (segure para ir mais rápido)  ·  * áudio, legendas e fontes"
+        m.dicaTeclas.text = "OK pausa  ·  Esquerda e Direita voltam e avançam (segure para ir mais rápido)  ·  * áudio, legendas e fontes"
     end if
 end sub
 
@@ -97,7 +97,7 @@ sub onBotaoProximo()
         m.hideTimer.control = "stop"
         m.hideTimer.control = "start"
     else
-        m.top.findNode("skipIntroText").text = "▲  Próximo episódio"
+        m.top.findNode("skipIntroText").text = "Próximo episódio"
     end if
 end sub
 
