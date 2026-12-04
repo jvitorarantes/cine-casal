@@ -14,6 +14,8 @@
     <field id="tecladoAberto" type="boolean" value="false" alwaysNotify="true" />
     <!-- Nome do canal que acabou de ser favoritado/desfavoritado (a tela mostra o aviso). -->
     <field id="favoritou" type="string" alwaysNotify="true" />
+    <!-- Diagnóstico: o que a tela recebeu por último. -->
+    <field id="depura" type="string" alwaysNotify="true" onChange="onDepura" />
   </interface>
 
   <children>
@@ -32,6 +34,7 @@
       <Group id="tecladoGrupo" translation="[40, 342]" visible="false">
         <Label id="tecladoTexto" translation="[10, 0]" width="780" height="56" vertAlign="center" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="38" /></Label>
       </Group>
+      <Label id="depuraTexto" translation="[40, 1020]" width="1840" height="40" color="#FFD166"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       <Label translation="[60, 950]" width="820" wrap="true" numLines="2" text="OK assiste  ·  * (asterisco) favorita e abre o menu  ·  esquerda: seções  ·  direita: fontes" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
 
       <!-- Prévia: o vídeo fica por baixo, nesta janela -->
