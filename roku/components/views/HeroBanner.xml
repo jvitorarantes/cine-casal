@@ -10,7 +10,6 @@
       <Poster width="1560" height="380" uri="pkg:/images/p_branca.9.png" blendColor="#19182A" />
       <Poster id="backdropPoster" width="1560" height="380" loadWidth="1040" loadHeight="253" loadDisplayMode="scaleToZoom" />
       <Poster id="veu" width="1560" height="380" uri="pkg:/images/degrade_lado.png" blendColor="#090B12" visible="false" />
-      <Poster width="1560" height="260" translation="[0, 120]" uri="pkg:/images/degrade_baixo.png" blendColor="#090B12" />
       <Label id="eyebrowLabel" translation="[52, 44]" width="900" height="24" text="DESTAQUE DO CATÁLOGO" color="#A78BFA"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="18" /></Label>
       <Label id="titleLabel" translation="[52, 80]" width="1000" height="72" maxLines="1" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="58" /></Label>
       <Label id="genreLabel" translation="[52, 166]" width="1000" height="32" color="#D0CFDB"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="24" /></Label>

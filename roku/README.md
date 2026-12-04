@@ -1,10 +1,12 @@
-# The Original TV para Roku (v4.0.0 — design 2.0)
+# The Original TV para Roku (v4.0.1 — design 2.0)
 
 Código-fonte do app Roku (BrightScript / SceneGraph). Para instalar: compacte o **conteúdo** desta pasta
 (`manifest`, `source`, `components`, `images`, `fonts` na raiz do zip) e envie pelo modo desenvolvedor da Roku.
 
 ```bash
-cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.0.0 (design 2.0, mesma identidade do Android 2.0.0):
+cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.0.1 (desempenho e controle): menu lateral que só redesenha o que mudou, destaque da Home com menos camadas e sem baixar a mesma imagem de novo, destaque só após 0,5 s de foco parado, fileiras da Home limitadas (12 canais, 24 títulos por fileira) e menos leituras do registro ao montar a Home. Sem Roku para medir: ajustes por leitura do código.
+
+Novidades da 4.0.0 (design 2.0, mesma identidade do Android 2.0.0):
 - Menu lateral (Início, Filmes, Séries, Ao vivo, Minha lista, Pesquisa, Configurações) no lugar da barra superior. ◀ abre o menu, ▶ volta para a tela, OK escolhe.
 - Paleta nova (fundo #090B12, destaque lilás), cartões 2:3 com título e "ano · gênero", cartão de destaque com eyebrow, título, dados e sinopse.
 - Minha lista reúne "Continuar assistindo" e favoritos (a tela Histórico foi incorporada).

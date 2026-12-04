@@ -31,7 +31,7 @@
       drawFocusFeedback="false"
       numRows="2"
     ><Font role="rowLabelFont" uri="pkg:/fonts/Roboto-Medium.ttf" size="36" /></RowList>
-    <Timer id="heroTimer" duration="0.3" repeat="false" />
+    <Timer id="heroTimer" duration="0.5" repeat="false" />
 
     <!-- Opções de um filtro (gênero, ano, idade, nota, ordem) -->
     <Group id="lista" visible="false">

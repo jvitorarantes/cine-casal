@@ -48,7 +48,7 @@
         <Label translation="[22, 19]" width="776" text="Instalar Addons Stremio / Debrid (QR Code)" color="#D5DCE5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" /></Label>
       </Group>
     </Group>
-    <Timer id="heroTimer" duration="0.3" repeat="false" />
+    <Timer id="heroTimer" duration="0.5" repeat="false" />
     <Timer id="montarTimer" duration="0.15" repeat="false" />
   </children>
 
