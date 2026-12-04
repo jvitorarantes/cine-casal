@@ -15,6 +15,8 @@ sub init()
     m.liveVideo.observeField("position", "onVideoPosition")
     m.channelDrawer.observeField("channelSelected", "onDrawerSelect")
     m.channelDrawer.observeField("isOpen", "onDrawerOpenChange")
+    m.channelDrawer.observeField("tecladoAberto", "onDrawerTeclado")
+    m.channelDrawer.observeField("favoritou", "onDrawerFavoritou")
     m.channelDrawer.observeField("focusUpRequested", "onDrawerUp")
     m.channelDrawer.observeField("fontesRequested", "onDrawerFontes")
     m.painelFontes = m.top.findNode("painelFontes")
@@ -361,11 +363,21 @@ sub onFonteEscolhida()
     if m.channelDrawer.isOpen then m.channelDrawer.isOpen = false
 end sub
 
+sub onDrawerTeclado()
+    m.liveVideo.visible = not m.channelDrawer.tecladoAberto
+end sub
+
+sub onDrawerFavoritou()
+    nome = m.channelDrawer.favoritou
+    if nome <> "" then showFavoriteToast(nome, IsChannelFavorite(nome))
+end sub
+
 sub onDrawerUp()
     m.top.focusUpRequested = true
 end sub
 
 sub onDrawerOpenChange()
+    m.liveVideo.visible = true
     ' A barra do canal não aparece por cima do painel.
     m.zapHud.visible = not m.channelDrawer.isOpen
     if m.channelDrawer.isOpen then
