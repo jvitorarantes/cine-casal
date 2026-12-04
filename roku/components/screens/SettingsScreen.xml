@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SettingsScreen" extends="Group">
+  <interface>
+    <field id="minhasListasRequested" type="boolean" alwaysNotify="true" />
+    <field id="addonsRequested" type="boolean" alwaysNotify="true" />
+    <field id="perfisRequested" type="boolean" alwaysNotify="true" />
+    <field id="reloadRequested" type="boolean" value="false" alwaysNotify="true" />
+    <field id="focusUpRequested" type="boolean" alwaysNotify="true" />
+    <field id="abrirConta" type="boolean" alwaysNotify="true" onChange="onAbrirConta" />
+    <field id="textoRecebido" type="string" alwaysNotify="true" onChange="onTextoRecebido" />
+    <function name="cleanUp" />
+  </interface>
+
+  <children>
+    <Label translation="[124, 240]" text="Ajustes" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="60" /></Label>
+    <Label id="versao" translation="[124, 340]" text="The Original TV" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
+    <Label translation="[124, 380]" width="580" text="Original Connect: controle pelo celular na mesma rede Wi-Fi." wrap="true" numLines="2" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
+    <Label id="lblSecao" translation="[884, 244]" text="REPRODUÇÃO" color="#4FE3D0"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="24" /></Label>
+    <MarkupList id="settingsList" translation="[854, 284]" itemComponentName="AjusteItem" itemSize="[940, 140]" itemSpacing="[0, 12]" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+    <Group id="painelTeclado" visible="false" translation="[124, 240]">
+      <Rectangle width="1672" height="760" color="#11161EEF" />
+      <Label id="tituloCampo" translation="[36, 28]" text="Endereço dos canais" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="34" /></Label>
+      <Label id="subtituloCampo" translation="[36, 72]" text="Digite pelo controle ou envie pelo Original Connect no celular" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="22" /></Label>
+      <Keyboard id="teclado" translation="[36, 120]" showTextEditBox="true" />
+      <LabelList id="botoes" translation="[36, 560]" itemSize="[360, 56]" itemSpacing="[0, 8]" numRows="3" color="#FFFFFF" focusedColor="#11161E" focusBitmapBlendColor="#4FE3D0"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /><Font role="focusedFont" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></LabelList>
+    </Group>
+    <!-- Conta Original: QR para entrar pelo celular, ou e-mail e senha; logado, sincronizar e sair -->
+    <Group id="painelConta" visible="false" translation="[124, 240]">
+      <Rectangle width="1672" height="700" color="#11161EF5" />
+      <Rectangle id="contaQrFundo" translation="[48, 60]" width="420" height="420" color="#FFFFFF" />
+      <Group id="contaQr" translation="[68, 80]" />
+      <Label id="contaTitulo" translation="[520, 60]" width="1100" text="Entrar na Conta Original" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="40" /></Label>
+      <Label id="contaTexto" translation="[520, 124]" width="1100" wrap="true" numLines="3" lineSpacing="4" text="No celular com o Original e a sua conta, leia o QR com a câmera. Ou abra Ajustes &gt; Conta Original &gt; Entrar numa TV e digite o código:" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
+      <Label id="contaCodigo" translation="[520, 250]" width="1100" text="…" color="#4FE3D0"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="72" /></Label>
+      <Label id="contaSituacao" translation="[520, 350]" width="1100" text="" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="24" /></Label>
+      <LabelList id="contaBotoes" translation="[520, 420]" itemSize="[520, 60]" itemSpacing="[0, 8]" numRows="3" color="#FFFFFF" focusedColor="#11161E" focusBitmapBlendColor="#4FE3D0"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /><Font role="focusedFont" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></LabelList>
+      <Label translation="[520, 640]" width="1100" text="Sem conta, tudo continua só nesta TV. Voltar fecha." color="#6B7280"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="22" /></Label>
+    </Group>
+    <Timer id="contaTimer" duration="5" repeat="true" />
+  </children>
+
+  <script type="text/brightscript" uri="pkg:/source/utils/Storage.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/Addons.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/Debrid.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/Conta.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/QrGen.brs" />
+  <script type="text/brightscript" uri="pkg:/components/screens/SettingsScreen.brs" />
+</component>
