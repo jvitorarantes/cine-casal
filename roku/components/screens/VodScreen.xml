@@ -29,7 +29,7 @@
       rowFocusAnimationStyle="floatingFocus"
       vertFocusAnimationStyle="fixedFocus"
       drawFocusFeedback="false"
-      numRows="2"
+      numRows="3"
     ><Font role="rowLabelFont" uri="pkg:/fonts/Roboto-Medium.ttf" size="36" /></RowList>
     <Timer id="heroTimer" duration="0.5" repeat="false" />
 
