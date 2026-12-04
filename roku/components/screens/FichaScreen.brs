@@ -145,10 +145,13 @@ sub onItemChange()
 
     ' Progresso salvo ("Continuar Assistindo")
     prog = GetVODProgress(item.title)
-    if prog <> invalid and prog.position > 60 then
+    if prog <> invalid and prog.position > 5 then
         m.resumeBtnGroup.visible = true
-        minRemaining = Int(prog.position / 60)
-        m.resumeBtnText.text = "Continuar (" + minRemaining.ToStr() + "m)"
+        rotulo = "Continuar"
+        if item.isSeries = true and prog.season <> invalid and prog.season > 0 and prog.episode <> invalid and prog.episode > 0 then
+            rotulo = rotulo + " T" + prog.season.ToStr() + ":E" + prog.episode.ToStr()
+        end if
+        m.resumeBtnText.text = rotulo + Chr(10) + TempoMinSeg(prog.position)
         m.versionBtnGroup.translation = [552, 0]
         m.sourcesBtnGroup.translation = [858, 0]
         m.favBtnGroup.translation = [1094, 0]
@@ -839,3 +842,19 @@ end sub
 sub cleanUp()
     stopAsyncTasks()
 end sub
+
+
+' 754 -> "12:34"; com uma hora ou mais -> "1:02:03"
+function TempoMinSeg(seg as Integer) as String
+    h = Int(seg / 3600)
+    mi = Int((seg mod 3600) / 60)
+    se = seg mod 60
+    ss = se.ToStr()
+    if se < 10 then ss = "0" + ss
+    if h > 0 then
+        mm = mi.ToStr()
+        if mi < 10 then mm = "0" + mm
+        return h.ToStr() + ":" + mm + ":" + ss
+    end if
+    return mi.ToStr() + ":" + ss
+end function

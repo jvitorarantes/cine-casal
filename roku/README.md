@@ -1,10 +1,12 @@
-# The Original TV para Roku (v4.1.2 — design 2.0)
+# The Original TV para Roku (v4.1.3 — design 2.0)
 
 Código-fonte do app Roku (BrightScript / SceneGraph). Para instalar: compacte o **conteúdo** desta pasta
 (`manifest`, `source`, `components`, `images`, `fonts` na raiz do zip) e envie pelo modo desenvolvedor da Roku.
 
 ```bash
-cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.1.2: de volta a aba "Assistidos" no menu lateral (canais, filmes e séries que você já viu), entre Minha lista e Pesquisa.
+cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.1.3: tocar num título de "Continuar assistindo" (Início, Minha lista, Filmes e séries) retoma direto, no episódio e no minuto:segundo em que parou, em filmes e séries; o botão "Continuar" da ficha mostra o episódio e o tempo (ex.: T2:E5 · 12:34) e aparece a partir de 5 s assistidos.
+
+Novidades da 4.1.2: de volta a aba "Assistidos" no menu lateral (canais, filmes e séries que você já viu), entre Minha lista e Pesquisa.
 
 Novidades da 4.1.1: Filmes e séries não corta mais as fileiras de capas (a grade passou a mostrar 3 fileiras, porque as abas e os filtros são baixos e a janela ficava curta).
 

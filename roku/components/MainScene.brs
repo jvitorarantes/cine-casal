@@ -652,8 +652,57 @@ end sub
 ' ----- Interações de Telas -----
 
 sub onHomeItemSelected(evt as Object)
-    item = evt.getData()
-    switchScreen("ficha", item)
+    abrirTitulo(evt.getData())
+end sub
+
+' Item de "Continuar assistindo" (tem posição e duração salvas): retoma na hora,
+' no episódio e no minuto/segundo em que parou. Os demais abrem a ficha.
+function ehProgresso(item as Object) as Boolean
+    if item = invalid then return false
+    if item.position = invalid or item.duration = invalid or item.percent = invalid then return false
+    return item.percent > 2 and item.percent < 92 and item.position > 0
+end function
+
+sub abrirTitulo(item as Object)
+    if ehProgresso(item) then
+        retomarProgresso(item)
+    else
+        switchScreen("ficha", item)
+    end if
+end sub
+
+sub retomarProgresso(p as Object)
+    temporada = 0
+    episodio = 0
+    if p.season <> invalid then temporada = p.season
+    if p.episode <> invalid then episodio = p.episode
+    serie = false
+    if p.isSeries <> invalid then serie = p.isSeries
+    if serie and temporada < 1 then temporada = 1
+    if serie and episodio < 1 then episodio = 1
+    letra = ""
+    if p.letter <> invalid then letra = p.letter
+    titEp = ""
+    if p.episodeTitle <> invalid then titEp = p.episodeTitle
+    req = {
+        title: p.title,
+        letter: letra,
+        poster: p.poster,
+        year: "",
+        resumePos: p.position,
+        isSeries: serie,
+        season: temporada,
+        episode: episodio,
+        episodeTitle: titEp,
+        id: "",
+        tmdbId: "",
+        imdbId: "",
+        rawId: "",
+        rawVideoId: "",
+        episodeCount: 0
+    }
+    AddHistory("vod", req)
+    switchScreen("player", req)
 end sub
 
 sub onHomePlayRequested(evt as Object)
@@ -663,8 +712,7 @@ sub onHomePlayRequested(evt as Object)
 end sub
 
 sub onVodItemSelected(evt as Object)
-    item = evt.getData()
-    switchScreen("ficha", item)
+    abrirTitulo(evt.getData())
 end sub
 
 sub onNovelinhaSelected(evt as Object)

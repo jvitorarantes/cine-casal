@@ -38,7 +38,7 @@
           <Group id="resumeBtnGroup" translation="[246, 0]" visible="false">
             <Rectangle id="resumeBtnBorder" width="0" height="0" visible="false" />
             <Poster id="resumeBtnBg" width="290" height="84" uri="pkg:/images/p_btn.9.png" blendColor="#FFFFFF24" />
-            <Label id="resumeBtnText" width="290" height="84" horizAlign="center" vertAlign="center" text="Continuar" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
+            <Label id="resumeBtnText" width="290" height="84" maxLines="2" horizAlign="center" vertAlign="center" text="Continuar" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="26" /></Label>
           </Group>
 
           <!-- 2: Botão Versão (Dublado / Legendado) -->
