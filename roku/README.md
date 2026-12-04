@@ -1,10 +1,12 @@
-# The Original TV para Roku (v4.2.1 — design 2.0)
+# The Original TV para Roku (v4.2.2 — design 2.0)
 
 Código-fonte do app Roku (BrightScript / SceneGraph). Para instalar: compacte o **conteúdo** desta pasta
 (`manifest`, `source`, `components`, `images`, `fonts` na raiz do zip) e envie pelo modo desenvolvedor da Roku.
 
 ```bash
-cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.2.1: o progresso (episódio, temporada, minuto e segundo) agora é gravado num arquivo do aparelho, sem o limite pequeno do registro do Roku, que enchia e recusava a gravação por episódio (só o histórico da série era salvo); o registro continua como cópia de reserva. 
+cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.2.2: ao abrir uma série que você já começou, o botão vira "Continuar T4:E3 12:34" e o episódio fica destacado ("CONTINUAR 12:34") na fileira, que já abre nele; o ponto é gravado num registro próprio desde o início do episódio e a cada 5 s, e o player pula para o segundo exato mesmo que o Roku ignore o ponto de partida.
+
+Novidades da 4.2.1: o progresso (episódio, temporada, minuto e segundo) agora é gravado num arquivo do aparelho, sem o limite pequeno do registro do Roku, que enchia e recusava a gravação por episódio (só o histórico da série era salvo); o registro continua como cópia de reserva. 
 
 Novidades da 4.2.0: aba Natal em Filmes e séries (filmes e séries natalinos, do mais recente ao mais antigo, busca por palavra inteira no título); tema de Natal (vermelho, dourado e verde-escuro no lugar do roxo, e "Feliz Natal" na Início de 1º de dezembro a 6 de janeiro); Próximo episódio no player agora é Cima (seleciona o botão) e depois OK; o progresso ("Continuar assistindo") passou a ser gravado com limite de 30 títulos e com nova tentativa quando o registro do Roku enche, o que provavelmente impedia salvar onde parou.
 

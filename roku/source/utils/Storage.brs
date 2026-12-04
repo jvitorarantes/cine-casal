@@ -159,6 +159,65 @@ function LoadAllProgress() as Object
     return {}
 end function
 
+' ----- Último ponto assistido (arquivo próprio, pequeno e independente do progresso) -----
+
+function ArquivoUltimo() as String
+    return ArquivoDaChave("ultimo_" + ChavePerfil("x"))
+end function
+
+function UltimoTudo() as Object
+    texto = ReadAsciiFile(ArquivoUltimo())
+    if texto <> invalid and texto <> "" then
+        parsed = ParseJson(texto)
+        if parsed <> invalid then return parsed
+    end if
+    return {}
+end function
+
+' Grava onde a pessoa está (já ao começar o episódio e a cada 5 s). Terminou: apaga.
+sub UltimoGravar(titulo as String, temporada as Integer, episodio as Integer, tituloEp as String, pos as Integer, dur as Integer, serie as Boolean)
+    if titulo = "" then return
+    tudo = UltimoTudo()
+    if dur > 300 and pos >= Int(dur * 0.92) then
+        if tudo[titulo] <> invalid then tudo.Delete(titulo)
+    else
+        tudo[titulo] = { title: titulo, season: temporada, episode: episodio, episodeTitle: tituloEp, position: pos, duration: dur, isSeries: serie, updatedAt: CreateObject("roDateTime").AsSeconds() }
+    end if
+    lista = []
+    for each k in tudo
+        t = 0
+        if tudo[k].updatedAt <> invalid then t = tudo[k].updatedAt
+        lista.Push({ k: k, t: t })
+    end for
+    lista.SortBy("t", "r")
+    while lista.Count() > 40
+        u = lista.Pop()
+        tudo.Delete(u.k)
+    end while
+    WriteAsciiFile(ArquivoUltimo(), FormatJson(tudo))
+end sub
+
+sub UltimoApagar(titulo as String)
+    tudo = UltimoTudo()
+    if tudo[titulo] <> invalid then
+        tudo.Delete(titulo)
+        WriteAsciiFile(ArquivoUltimo(), FormatJson(tudo))
+    end if
+end sub
+
+' Onde retomar: o mais recente entre o progresso e o último ponto gravado.
+function GetRetomada(titulo as String) as Dynamic
+    a = GetVODProgress(titulo)
+    b = UltimoTudo()[titulo]
+    if a = invalid then return b
+    if b = invalid then return a
+    ta = 0 : tb = 0
+    if a.updatedAt <> invalid then ta = a.updatedAt
+    if b.updatedAt <> invalid then tb = b.updatedAt
+    if tb > ta then return b
+    return a
+end function
+
 function GetVODProgress(title as String) as Dynamic
     all = LoadAllProgress()
     if all[title] <> invalid then return all[title]
@@ -393,6 +452,7 @@ end function
 
 sub RemoveInProgress(title as String)
     if title = "" then return
+    UltimoApagar(title)
     all = LoadAllProgress()
     changed = false
     for each key in all
