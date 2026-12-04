@@ -632,7 +632,7 @@ sub filaDeFiltros(raiz as Object)
     if LoadPreferences().versaoAudio = "leg" then idiomaAtual = "Legendado (original)"
     itens.Push(["idioma", "Idioma", idiomaAtual, false])
     if m.indice <> invalid and m.indice.letras[m.chaves[m.currentCategoryIdx]] <> invalid and not filtrando() then itens.Push(["letra", "Ir para a letra", "A – Z", false])
-    if filtrando() then itens.Push(["limpar", "◀ Voltar", "Limpar filtros", false])
+    if filtrando() then itens.Push(["limpar", "Voltar", "Limpar filtros", false])
     for each it in itens
         no = linha.CreateChild("ContentNode")
         no.title = it[1]

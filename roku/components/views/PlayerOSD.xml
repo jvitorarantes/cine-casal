@@ -30,7 +30,7 @@
       <Group id="skipIntroBtn" translation="[1560, 800]" visible="false">
         <Poster id="skipIntroFoco" translation="[-8, -8]" width="316" height="88" uri="pkg:/images/p_foco.9.png" blendColor="#FFD166" visible="false" />
         <Poster id="skipIntroBg" width="300" height="72" uri="pkg:/images/p_btn.9.png" />
-        <Label id="skipIntroText" width="300" height="72" vertAlign="center" text="▲  Próximo episódio" color="#08110C" horizAlign="center"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="28" /></Label>
+        <Label id="skipIntroText" width="300" height="72" vertAlign="center" text="Próximo episódio" color="#08110C" horizAlign="center"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="28" /></Label>
       </Group>
 
       <!-- Barra de Progresso / Scrub Bar -->
@@ -45,7 +45,7 @@
       <Label id="timeRemainingLabel" translation="[1720, 945]" width="120" text="-00:00" color="#AAB8AE" horizAlign="right"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
 
       <!-- Controles inferiores com botões -->
-      <Label id="dicaTeclas" translation="[80, 990]" width="1760" text="OK pausa  ·  ◀ ▶ volta e avança (segure para ir mais rápido)  ·  * áudio, legendas e fontes" color="#7B8794"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="24" /></Label>
+      <Label id="dicaTeclas" translation="[80, 990]" width="1760" text="OK pausa  ·  Esquerda e Direita voltam e avançam (segure para ir mais rápido)  ·  * áudio, legendas e fontes" color="#7B8794"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="24" /></Label>
       <Label id="btnPlayPause" visible="false" />
     </Group>
 
