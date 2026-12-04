@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="PainelLateral" extends="Group">
+  <interface>
+    <field id="titulo" type="string" />
+    <field id="ajuda" type="string" />
+    <field id="opcoes" type="array" onChange="onOpcoes" />
+    <field id="escolhido" type="integer" alwaysNotify="true" />
+    <field id="aberto" type="boolean" onChange="onAberto" />
+  </interface>
+  <children>
+    <Group id="painel" visible="false">
+      <Rectangle translation="[1040, 0]" width="880" height="1080" color="#0b0e14" />
+      <Label id="tituloLabel" translation="[1110, 96]" width="760" maxLines="1" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="52" /></Label>
+      <Label id="ajudaLabel" translation="[1110, 180]" width="740" height="90" wrap="true" maxLines="2" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" /></Label>
+      <MarkupList id="lista" translation="[1090, 300]" itemComponentName="FonteItem" itemSize="[760, 140]" itemSpacing="[0, 8]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+      <Label translation="[1110, 980]" text="OK escolhe  ·  VOLTAR fecha" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" /></Label>
+    </Group>
+    <Timer id="focoTimer" duration="0.1" repeat="false" />
+  </children>
+  <script type="text/brightscript" uri="pkg:/components/views/PainelLateral.brs" />
+</component>

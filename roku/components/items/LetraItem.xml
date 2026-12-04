@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="LetraItem" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="onConteudo" />
+    <field id="focusPercent" type="float" onChange="onFoco" />
+    <field id="gridHasFocus" type="boolean" onChange="onFoco" />
+  </interface>
+  <children>
+    <Poster id="base" width="84" height="84" uri="pkg:/images/p_chip.9.png" blendColor="#3A4560" />
+    <Poster id="fundo" width="84" height="84" uri="pkg:/images/p_btn.9.png" visible="false" />
+    <Label id="letra" width="84" height="84" horizAlign="center" vertAlign="center" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="28" /></Label>
+  </children>
+  <script type="text/brightscript" uri="pkg:/components/items/LetraItem.brs" />
+</component>

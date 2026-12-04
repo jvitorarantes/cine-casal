@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="TopNavBar" extends="Group">
+  <interface>
+    <field id="selectedIndex" type="integer" value="1" onChange="onIndexChange" />
+    <field id="itemSelected" type="string" alwaysNotify="true" />
+    <field id="focusDownRequested" type="boolean" alwaysNotify="true" />
+  </interface>
+
+  <children>
+    <Poster translation="[80, 40]" width="56" height="56" uri="pkg:/images/icon_hd.png" />
+
+    <Poster id="pillSel" translation="[0, 36]" width="100" height="64" uri="pkg:/images/p_sel.9.png" />
+    <Poster id="pillFoco" translation="[0, 36]" width="100" height="64" uri="pkg:/images/p_branca.9.png" visible="false" />
+
+    <Group id="tabsGroup">
+      <Group id="tab_0" translation="[150, 36]">
+        <Poster id="icon_0" translation="[14, 15]" width="34" height="34" uri="pkg:/images/icons/m_search.png" blendColor="#FFFFFF" />
+        <Label id="label_0" translation="[58, 0]" height="64" vertAlign="center" text="Buscar" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
+      </Group>
+      <Group id="tab_1" translation="[340, 36]">
+        <Poster id="icon_1" translation="[14, 15]" width="34" height="34" uri="pkg:/images/icons/m_live_tv.png" blendColor="#FFFFFF" />
+        <Label id="label_1" translation="[58, 0]" height="64" vertAlign="center" text="Ao vivo" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
+      </Group>
+      <Group id="tab_2" translation="[540, 36]">
+        <Poster id="icon_2" translation="[14, 15]" width="34" height="34" uri="pkg:/images/icons/m_movie.png" blendColor="#FFFFFF" />
+        <Label id="label_2" translation="[58, 0]" height="64" vertAlign="center" text="Filmes e séries" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
+      </Group>
+      <Group id="tab_3" translation="[860, 36]">
+        <Poster id="icon_3" translation="[14, 15]" width="34" height="34" uri="pkg:/images/icons/m_star.png" blendColor="#FFFFFF" />
+        <Label id="label_3" translation="[58, 0]" height="64" vertAlign="center" text="Favoritos" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
+      </Group>
+      <Group id="tab_4" translation="[1090, 36]">
+        <Poster id="icon_4" translation="[14, 15]" width="34" height="34" uri="pkg:/images/icons/m_play.png" blendColor="#FFFFFF" />
+        <Label id="label_4" translation="[58, 0]" height="64" vertAlign="center" text="Histórico" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
+      </Group>
+    </Group>
+
+    <Label id="clockLabel" translation="[1690, 36]" width="160" height="64" vertAlign="center" horizAlign="right" text="--:--" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="36" /></Label>
+    <Timer id="clockTimer" duration="30" repeat="true" />
+  </children>
+
+  <script type="text/brightscript" uri="pkg:/components/views/TopNavBar.brs" />
+</component>

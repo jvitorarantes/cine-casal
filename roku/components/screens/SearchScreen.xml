@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="SearchScreen" extends="Group">
+  <interface>
+    <field id="channels" type="array" onChange="onChannelsChange" />
+    <field id="vodItems" type="array" />
+    <field id="itemSelected" type="assocarray" alwaysNotify="true" />
+    <field id="tuneRequested" type="assocarray" alwaysNotify="true" />
+    <field id="focusUpRequested" type="boolean" alwaysNotify="true" />
+    <function name="cleanUp" />
+  </interface>
+
+  <children>
+    <Rectangle translation="[0, 118]" width="580" height="962" color="#05070CF0" />
+    <Poster translation="[56, 146]" width="536" height="92" uri="pkg:/images/p_branca.9.png" blendColor="#FFFFFF" />
+    <Label id="campo" translation="[84, 146]" width="480" height="92" vertAlign="center" text="" color="#0b0e14"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="38" /></Label>
+    <MarkupGrid id="teclas" translation="[56, 262]" itemComponentName="LetraItem" numColumns="6" numRows="7" itemSize="[84, 84]" itemSpacing="[6, 2]" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
+
+    <Label id="dica" translation="[640, 440]" width="1240" horizAlign="center" wrap="true" text="Digite o nome: os resultados aparecem enquanto você digita." color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="34" /></Label>
+    <Group translation="[530, -20]">
+    <RowList
+      id="resultados"
+      itemComponentName="PosterItem"
+      translation="[100, 130]"
+      itemSize="[1290, 480]"
+      rowHeights="[480]"
+      rowItemSize="[[272, 460]]"
+      rowItemSpacing="[[32, 0]]"
+      itemSpacing="[0, 28]"
+      showRowLabel="[true]"
+      rowLabelOffset="[[12, 18]]"
+      rowLabelColor="#FFFFFF"
+      rowFocusAnimationStyle="floatingFocus"
+      vertFocusAnimationStyle="fixedFocus"
+      drawFocusFeedback="false"
+      numRows="2"
+    ><Font role="rowLabelFont" uri="pkg:/fonts/Roboto-Medium.ttf" size="36" /></RowList>
+    </Group>
+    <Timer id="addonSearchTimer" duration="0.45" repeat="false" />
+  </children>
+
+  <script type="text/brightscript" uri="pkg:/source/utils/Rows.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/Addons.brs" />
+  <script type="text/brightscript" uri="pkg:/components/screens/SearchScreen.brs" />
+</component>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+  <interface>
+    <field id="deepLink" type="assocarray" onChange="onDeepLinkChange" />
+    <field id="sairDoApp" type="boolean" alwaysNotify="true" />
+    <!-- Brilho do app, 0 a 100 (100 = normal). Ver onBrilho em MainScene.brs. -->
+    <field id="brilho" type="integer" value="100" alwaysNotify="true" onChange="onBrilho" />
+  </interface>
+
+  <children>
+    <!-- Fundo base da aplicação -->
+    <Poster id="sceneBg" width="1920" height="1080" loadWidth="1280" loadHeight="720" uri="pkg:/images/fundo.jpg" />
+
+    <!-- Container de Telas Ativas -->
+    <Group id="screensContainer" />
+
+    <!-- Barra de Navegação Global Superior (Estilo TV Box) -->
+    <TopNavBar id="topNavBar" />
+
+    <!-- Tarefa de Carregamento de Dados em Background -->
+    <DataLoaderTask id="dataLoader" />
+
+    <!-- Servidor Original Connect (Porta 8999) -->
+    <ConnectTask id="connectServer" />
+
+    <!-- Véu do brilho do app: por cima de tudo. -->
+    <Rectangle id="veuBrilho" width="1920" height="1080" color="0x000000FF" opacity="0" visible="false" focusable="true" />
+    <Animation id="voltaDoBrilho" duration="1.5" easeFunction="linear">
+      <FloatFieldInterpolator id="interpBrilho" key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="veuBrilho.opacity" />
+    </Animation>
+  </children>
+
+  <script type="text/brightscript" uri="pkg:/source/utils/Storage.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/Addons.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/Debrid.brs" />
+  <script type="text/brightscript" uri="pkg:/source/utils/Conta.brs" />
+  <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+</component>
