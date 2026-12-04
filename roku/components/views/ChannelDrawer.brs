@@ -14,6 +14,8 @@ sub init()
     m.infoPrograma = m.top.findNode("infoPrograma")
     m.infoHora = m.top.findNode("infoHora")
     m.infoSeguir = m.top.findNode("infoSeguir")
+    m.teclado = m.top.findNode("teclado")
+    m.teclado.observeField("text", "onTexto")
 
     m.secoes = []
     m.secao = 1
@@ -156,6 +158,7 @@ sub marcarChips()
             end if
         end if
     end for
+    m.teclado.visible = (m.secao = 0)
     if m.posChip <> invalid and m.secao < m.posChip.Count() then
         p = m.posChip[m.secao]
         desloca = 0
@@ -184,16 +187,16 @@ sub preencher()
     else if nome = "Pesquisar" then
         if m.busca = "" then
             m.infoCanal.text = "Pesquisar canais"
-            m.infoPrograma.text = "Aperte OK para digitar o nome do canal"
+            m.infoPrograma.text = "Digite o nome no teclado ao lado (OK ou direita)"
         else
             m.infoCanal.text = "Nenhum canal encontrado"
-            m.infoPrograma.text = "Nada com """ + m.busca + """. Aperte OK para pesquisar de novo"
+            m.infoPrograma.text = "Nada com """ + m.busca + """. Continue digitando"
         end if
         m.infoHora.text = ""
         m.infoSeguir.text = ""
     else
         m.infoCanal.text = "Nenhum canal favorito"
-        m.infoPrograma.text = "Em qualquer canal, aperte o botão Replay do controle para favoritar"
+        m.infoPrograma.text = "Em um canal da lista, aperte * (asterisco) e escolha Favoritar"
         m.infoHora.text = ""
         m.infoSeguir.text = ""
     end if
@@ -271,12 +274,24 @@ end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
 
+    if m.area = "teclado" then
+        ' Esquerda ou Voltar saem do teclado e vão para a lista de resultados.
+        if key = "back" or key = "left" then
+            m.area = "chips"
+            if m.busca <> "" then m.area = "lista"
+            marcarChips()
+            if m.area = "lista" then m.lista.setFocus(true) else m.top.setFocus(true)
+            return true
+        end if
+        return false
+    end if
+
     if m.area = "chips" then
         if key = "left" and m.secao > 0 then
             m.secao = m.secao - 1
         else if key = "right" and m.secao < m.secoes.Count() - 1 then
             m.secao = m.secao + 1
-        else if key = "OK" and m.secao = 0 then
+        else if (key = "OK" or key = "right" or key = "down") and m.secao = 0 then
             abrirBusca()
             return true
         else if key = "down" or key = "OK" then
@@ -332,30 +347,17 @@ end function
 ' ----- Pesquisa de canais -----
 
 sub abrirBusca()
-    d = CreateObject("roSGNode", "StandardKeyboardDialog")
-    d.title = "Pesquisar canais"
-    d.text = m.busca
-    d.buttons = ["Pesquisar", "Limpar", "Cancelar"]
-    d.observeField("buttonSelected", "onBusca")
-    m.top.getScene().dialog = d
+    m.area = "teclado"
+    m.teclado.text = m.busca
+    m.teclado.visible = true
+    m.teclado.setFocus(true)
 end sub
 
-sub onBusca(evt as Object)
-    d = evt.getRoSGNode()
-    b = evt.getData()
-    if b = 0 then
-        m.busca = d.text.Trim()
-    else if b = 1 then
-        m.busca = ""
-    end if
-    d.close = true
+' A cada letra digitada a lista da esquerda já mostra os canais que combinam.
+sub onTexto()
+    novo = m.teclado.text.Trim()
+    if novo = m.busca then return
+    m.busca = novo
     desenharChips()
     preencher()
-    if b <> 2 and m.busca <> "" then
-        m.area = "lista"
-        marcarChips()
-        m.lista.setFocus(true)
-    else
-        m.top.setFocus(true)
-    end if
 end sub
