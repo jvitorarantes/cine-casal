@@ -222,6 +222,7 @@ sub onItemSelected()
     else if key = "limparCache" then
         reg = GetRegistry()
         reg.Delete(ChavePerfil("vod_progress"))
+        DeleteFile(ArquivoProgresso())
         reg.Flush()
         m.top.reloadRequested = true
     end if
