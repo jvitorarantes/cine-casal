@@ -237,7 +237,7 @@ sub preencher()
         m.infoSeguir.text = ""
     else
         m.infoCanal.text = "Nenhum canal favorito"
-        m.infoPrograma.text = "Em um canal da lista, aperte * (asterisco) e escolha Favoritar"
+        m.infoPrograma.text = "Em um canal da lista, aperte Direita e escolha Favoritar"
         m.infoHora.text = ""
         m.infoSeguir.text = ""
     end if
@@ -381,8 +381,9 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         m.top.setFocus(true)
         return true
     else if key = "right" then
+        ' Direita: a mesma tela do "segurar OK" (Favoritar, fontes, guia...) para o canal em foco.
         c = canalEm(m.lista.itemFocused)
-        if c <> invalid then m.top.fontesRequested = c
+        if c <> invalid then m.top.menuRequested = c
         return true
     else if key = "options" or key = "replay" then
         ' * (ou Replay) favorita/desfavorita o canal em foco na hora.
