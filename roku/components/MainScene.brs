@@ -17,7 +17,7 @@ sub init()
     if salvo <> invalid and salvo <> "" then m.top.brilho = salvo.ToInt()
 
     m.topNavBar.observeField("itemSelected", "onTopNavSelected")
-    m.topNavBar.observeField("focusDownRequested", "onFocusDownFromNav")
+    m.topNavBar.observeField("focusRightRequested", "onFocusDownFromNav")
     m.connectServer.observeField("receivedCommand", "onConnectCommand")
     m.connectServer.observeField("addonsUpdated", "onConnectAddonsUpdated")
 
@@ -63,7 +63,7 @@ sub partidaNormal()
         if prefs.abrirEm = "canal" then
             switchScreen("live")
         else
-            switchScreen("live")
+            switchScreen("home")
         end if
     end if
 end sub
@@ -431,12 +431,21 @@ end sub
 ' ====================================================================
 
 function screenToNavIndex(name as String) as Integer
-    if name = "search" then return 0
-    if name = "live" or name = "guide" then return 1
-    if name = "vod" then return 2
-    if name = "favorites" then return 3
-    if name = "historico" then return 4
-    return 1
+    if name = "home" then return 0
+    if name = "vod" then
+        if m.vodCategoria = "Séries" then return 2
+        return 1
+    end if
+    if name = "live" or name = "guide" then return 3
+    if name = "favorites" or name = "historico" then return 4
+    if name = "search" then return 5
+    if name = "settings" or name = "minhas" or name = "addons" then return 6
+    return 0
+end function
+
+' Telas de tela cheia (sem menu lateral e sem o recuo de 280 px).
+function telaCheia(name as String) as Boolean
+    return name = "player" or name = "guide" or name = "novelinha" or name = "live" or name = "ficha" or name = "radios" or name = "minhas" or name = "addons" or name = "events"
 end function
 
 sub switchScreen(screenName as String, params = invalid as Dynamic)
@@ -496,6 +505,8 @@ sub switchScreen(screenName as String, params = invalid as Dynamic)
 
     else if screenName = "vod" then
         node = CreateObject("roSGNode", "VodScreen")
+        if m.vodCategoria = invalid then m.vodCategoria = "Filmes"
+        node.selectedCategory = m.vodCategoria
         if m.addonRails <> invalid then node.addonRails = m.addonRails
         if m.cachedVod <> invalid then node.vodItems = m.cachedVod
         node.observeField("itemSelected", "onVodItemSelected")
@@ -605,14 +616,13 @@ sub switchScreen(screenName as String, params = invalid as Dynamic)
 
     avisarCelular()
 
-    ' Atualiza visibilidade da barra de navegação (oculta no player de VOD e Live em tela cheia)
-    if screenName = "player" or screenName = "guide" or screenName = "novelinha" then
+    ' Menu lateral: some nas telas cheias; nas demais as telas ficam à direita dele.
+    if telaCheia(screenName) or (screenName = "live" and m.currentScreenNode <> invalid and m.currentScreenNode.telaCheia) then
         m.topNavBar.visible = false
-    else if screenName = "live" and m.currentScreenNode.telaCheia then
-        m.topNavBar.visible = false
-        m.topNavBar.selectedIndex = 1
+        m.screensContainer.translation = [0, 0]
     else
         m.topNavBar.visible = true
+        m.screensContainer.translation = [280, 0]
         m.topNavBar.selectedIndex = screenToNavIndex(screenName)
     end if
 end sub
@@ -693,8 +703,13 @@ end sub
 
 sub onTopNavSelected(evt as Object)
     itemKey = evt.getData()
-    if m.currentScreenName <> itemKey then
-        switchScreen(itemKey)
+    destino = itemKey
+    if itemKey = "filmes" or itemKey = "series" then
+        destino = "vod"
+        if itemKey = "series" then m.vodCategoria = "Séries" else m.vodCategoria = "Filmes"
+    end if
+    if m.currentScreenName <> destino or destino = "vod" then
+        switchScreen(destino)
     end if
     if m.topNavBar <> invalid then m.topNavBar.setFocus(false)
     if m.currentScreenNode <> invalid then
@@ -708,15 +723,14 @@ end sub
 
 sub onFocusDownFromNav()
     if m.topNavBar <> invalid then m.topNavBar.setFocus(false)
+    if telaCheia(m.currentScreenName) then m.topNavBar.visible = false
     if m.currentScreenNode <> invalid then
         m.currentScreenNode.setFocus(true)
     end if
 end sub
 
 sub onScreenFocusUp()
-    if m.topNavBar <> invalid and m.topNavBar.visible then
-        m.topNavBar.setFocus(true)
-    end if
+    ' No menu lateral a seta para cima não sai da tela (a esquerda abre o menu).
 end sub
 
 ' ====================================================================
@@ -724,7 +738,7 @@ end sub
 ' ====================================================================
 
 sub onRadioTelaCheia(evt as Object)
-    m.topNavBar.visible = not evt.getData()
+    m.topNavBar.visible = false
 end sub
 
 sub avisarCelular()
@@ -1036,39 +1050,46 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
     if not press then return false
 
-    ' Se o foco está na barra superior
+    ' Foco no menu lateral: Voltar leva ao Início (ou fecha o menu sobre a TV ao vivo)
     if m.topNavBar <> invalid and m.topNavBar.hasFocus() then
-        if key = "down" then
-            if m.currentScreenNode <> invalid then
-                m.currentScreenNode.setFocus(true)
-                return true
+        if key = "back" then
+            if telaCheia(m.currentScreenName) then
+                m.topNavBar.visible = false
+                if m.currentScreenNode <> invalid then m.currentScreenNode.setFocus(true)
+            else if m.currentScreenName <> "home" then
+                switchScreen("home")
             end if
-        else if key = "back" then
-            if m.currentScreenName <> "live" then
-                switchScreen("live")
-                return true
-            end if
+            return true
         end if
         return false
     end if
 
-    ' Botão Voltar (Back) retorna para Início (como no TV Box)
+    ' Seta para a esquerda que a tela não usou: abre o foco no menu lateral
+    if key = "left" and m.topNavBar <> invalid and m.topNavBar.visible and not telaCheia(m.currentScreenName) then
+        m.topNavBar.setFocus(true)
+        return true
+    end if
+
+    ' Botão Voltar
     if key = "back" then
         if m.currentScreenName = "ficha" then
             if m.previousScreenName <> invalid and m.previousScreenName <> "" and m.previousScreenName <> "ficha" and m.previousScreenName <> "player" then
                 switchScreen(m.previousScreenName, m.previousScreenParams)
             else
-                switchScreen("live")
+                switchScreen("home")
             end if
             return true
         else if m.currentScreenName = "addons" and (m.previousScreenName = "settings" or m.previousScreenName = "minhas") then
             switchScreen(m.previousScreenName)
             return true
-        else if m.currentScreenName <> "live" and m.currentScreenName <> "player" then
-            switchScreen("live")
-            return true
-        else if m.currentScreenName = "live" and m.topNavBar <> invalid and m.topNavBar.visible then
+        else if m.currentScreenName = "live" and m.topNavBar <> invalid then
+            ' Sobre a TV ao vivo o menu lateral aparece por cima
+            m.topNavBar.selectedIndex = 3
+            m.topNavBar.visible = true
             m.topNavBar.setFocus(true)
+            return true
+        else if m.currentScreenName <> "home" and m.currentScreenName <> "player" then
+            switchScreen("home")
             return true
         end if
     end if
@@ -1096,9 +1117,9 @@ sub onPerfisFechar()
     if m.telaPerfis = invalid then return
     m.top.removeChild(m.telaPerfis)
     m.telaPerfis = invalid
-    m.topNavBar.visible = true
+    m.topNavBar.visible = not telaCheia(m.currentScreenName)
     if m.currentScreenNode = invalid then
-        switchScreen("live")
+        switchScreen("home")
     else
         m.currentScreenNode.setFocus(true)
     end if
@@ -1111,7 +1132,7 @@ sub onPerfilEscolhido(evt as Object)
     applyCombinedVodAndRails()
     m.screenStack = []
     m.currentScreenName = ""
-    switchScreen("live")
+    switchScreen("home")
 end sub
 
 sub onAbrirPerfis()

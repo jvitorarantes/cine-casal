@@ -9,13 +9,13 @@
 
   <children>
     <!-- Fundo base da aplicação -->
-    <Poster id="sceneBg" width="1920" height="1080" loadWidth="1280" loadHeight="720" uri="pkg:/images/fundo.jpg" />
+    <Rectangle id="sceneBg" width="1920" height="1080" color="#090B12" />
 
     <!-- Container de Telas Ativas -->
-    <Group id="screensContainer" />
+    <Group id="screensContainer" translation="[280, 0]" />
 
-    <!-- Barra de Navegação Global Superior (Estilo TV Box) -->
-    <TopNavBar id="topNavBar" />
+    <!-- Menu lateral do design 2.0 -->
+    <SideNav id="topNavBar" />
 
     <!-- Tarefa de Carregamento de Dados em Background -->
     <DataLoaderTask id="dataLoader" />

@@ -14,7 +14,7 @@ sub init()
 
     m.currentCategoryIdx = 0
     m.categories = ["Filmes", "Séries", "Animes", "Doramas", "Novelas", "Novelinhas", "Kids"]
-    m.cores = ["#4FE3D0", "#7AA2FF", "#FFB454", "#FF7EB6", "#C792EA", "#FF7EB6", "#7EE787"]
+    m.cores = ["#A78BFA", "#7AA2FF", "#FFB454", "#FF7EB6", "#C792EA", "#FF7EB6", "#7EE787"]
     m.icones = ["m_movie", "m_live_tv", "m_star", "m_more", "m_favorite", "m_play", "m_star_outline"]
     m.chaves = ["filmes", "series", "animes", "doramas", "novelas", "novelinhas", "kids"]
     m.idxNovelinhas = 5

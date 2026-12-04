@@ -9,12 +9,12 @@
 
   <children>
     <HeroBanner id="heroBanner" />
-    <Label id="vazio" translation="[0, 520]" width="1920" horizAlign="center" text="Nenhum jogo agora." color="#A8B4C0" visible="false"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="34" /></Label>
+    <Label id="vazio" translation="[0, 520]" width="1640" horizAlign="center" text="Nenhum jogo agora." color="#A2A5B5" visible="false"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="34" /></Label>
     <RowList
       id="eventsRows"
       itemComponentName="PosterItem"
       translation="[100, 330]"
-      itemSize="[1820, 424]"
+      itemSize="[1540, 424]"
       rowHeights="[424]"
       rowItemSize="[[528, 400]]"
       rowItemSpacing="[[32, 0]]"

@@ -10,10 +10,10 @@
   </interface>
 
   <children>
-    <Rectangle width="1920" height="1080" color="#0b0e14D8" />
+    <Rectangle width="1920" height="1080" color="#090B12D8" />
     <Label translation="[92, 60]" text="Guia" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="60" /></Label>
     <Label id="relogio" translation="[1500, 72]" width="328" horizAlign="right" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="46" /></Label>
-    <Label id="selectedChannelHeader" translation="[300, 80]" width="1180" maxLines="1" color="#A8B4C0"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="32" /></Label>
+    <Label id="selectedChannelHeader" translation="[300, 80]" width="1180" maxLines="1" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="32" /></Label>
     <MarkupList id="guideChannelList" translation="[68, 180]" itemComponentName="CanalItem" itemSize="[810, 172]" itemSpacing="[0, 4]" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />
     <Rectangle translation="[924, 180]" width="2" height="880" color="#FFFFFF14" />
     <MarkupList id="scheduleList" translation="[966, 180]" itemComponentName="ProgramaItem" itemSize="[880, 176]" itemSpacing="[0, 8]" numRows="5" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" />

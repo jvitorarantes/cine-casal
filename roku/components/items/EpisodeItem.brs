@@ -30,7 +30,7 @@ sub onFocusChange()
     foc = (m.top.focusPercent > 0.5 and m.top.rowListHasFocus)
     if foc then
         m.focusBorder.visible = true
-        m.title.color = "#4FE3D0"
+        m.title.color = "#A78BFA"
     else
         m.focusBorder.visible = false
         m.title.color = "#FFFFFF"

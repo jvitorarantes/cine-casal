@@ -572,21 +572,21 @@ function buildAddonsPortalHtml() as String
     html = "<!DOCTYPE html><html lang='pt-BR'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" + q
     html = html + "<title>The Original TV — Addons Stremio e Debrid</title>" + q
     html = html + "<style>" + q
-    html = html + "body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0b0e14;color:#e2e8f0;margin:0;padding:18px;}" + q
-    html = html + ".wrap{max-width:740px;margin:0 auto;}h1{color:#4fe3d0;font-size:24px;margin:0 0 6px;}p.sub{color:#94a3b8;font-size:14px;margin:0 0 18px;}" + q
-    html = html + ".card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:16px;margin-bottom:16px;}" + q
+    html = html + "body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#090B12;color:#e2e8f0;margin:0;padding:18px;}" + q
+    html = html + ".wrap{max-width:740px;margin:0 auto;}h1{color:#A78BFA;font-size:24px;margin:0 0 6px;}p.sub{color:#A2A5B5;font-size:14px;margin:0 0 18px;}" + q
+    html = html + ".card{background:#121520;border:1px solid #151824;border-radius:12px;padding:16px;margin-bottom:16px;}" + q
     html = html + "h2{font-size:17px;margin:0 0 12px;color:#fff;}label{display:block;font-size:13px;color:#cbd5e1;margin:8px 0 4px;}" + q
-    html = html + "input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:8px;border:1px solid #334155;background:#0b0e14;color:#fff;font-size:14px;}" + q
+    html = html + "input[type=text],input[type=password]{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:8px;border:1px solid #292C3A;background:#090B12;color:#fff;font-size:14px;}" + q
     html = html + ".row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;}" + q
-    html = html + "button{background:#4fe3d0;color:#0b0e14;border:none;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:13px;}" + q
-    html = html + "button.sec{background:#1e293b;color:#e2e8f0;}button.warn{background:#7f1d1d;color:#fecaca;}" + q
-    html = html + ".addon{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #1f2937;padding:12px 0;}" + q
-    html = html + ".addon:first-child{border-top:none;}.meta{font-size:12px;color:#94a3b8;word-break:break-all;margin-top:3px;}" + q
+    html = html + "button{background:#A78BFA;color:#090B12;border:none;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer;font-size:13px;}" + q
+    html = html + "button.sec{background:#151824;color:#e2e8f0;}button.warn{background:#7f1d1d;color:#fecaca;}" + q
+    html = html + ".addon{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #151824;padding:12px 0;}" + q
+    html = html + ".addon:first-child{border-top:none;}.meta{font-size:12px;color:#A2A5B5;word-break:break-all;margin-top:3px;}" + q
     html = html + ".badge{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#064e3b;color:#6ee7b7;margin-right:6px;}" + q
-    html = html + ".badge.off{background:#374151;color:#d1d5db;}" + q
+    html = html + ".badge.off{background:#292C3A;color:#d1d5db;}" + q
     html = html + "#msg{display:none;padding:11px 14px;border-radius:8px;margin-bottom:14px;font-size:14px;}" + q
     html = html + "#msg.ok{display:block;background:#064e3b;color:#d1fae5;}#msg.err{display:block;background:#7f1d1d;color:#fee2e2;}" + q
-    html = html + ".prov{border-top:1px solid #1f2937;padding:10px 0;}.prov:first-child{border-top:none;}" + q
+    html = html + ".prov{border-top:1px solid #151824;padding:10px 0;}.prov:first-child{border-top:none;}" + q
     html = html + "</style></head><body><div class='wrap'>" + q
     html = html + "<h1>The Original TV — Addons e Debrid</h1><p class='sub'>Protocolo oficial Stremio (/manifest.json) com resolução Debrid direta nesta TV Roku.</p>" + q
     html = html + "<div id='msg'></div>" + q

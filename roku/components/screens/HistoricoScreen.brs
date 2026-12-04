@@ -106,7 +106,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             return true
         end if
     else if key = "left" then
-        return true
+        return false ' sobe para o menu lateral (MainScene)
     else if key = "back" then
         return false ' Bubbles to MainScene
     end if

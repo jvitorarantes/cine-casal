@@ -25,22 +25,38 @@ sub refreshFavorites()
     favChannels = LoadFavoriteChannels()
     favVod = LoadFavoriteVOD()
 
-    hasAny = (favChannels.Count() > 0 or favVod.Count() > 0)
+    emAndamento = GetInProgressList()
+    if emAndamento = invalid then emAndamento = []
+    hasAny = (favChannels.Count() > 0 or favVod.Count() > 0 or emAndamento.Count() > 0)
     m.emptyState.visible = not hasAny
     m.favoritesRowList.visible = hasAny
 
-    totalCount = favChannels.Count() + favVod.Count()
-    m.countLabel.text = totalCount.ToStr() + " títulos"
+    totalCount = favChannels.Count() + favVod.Count() + emAndamento.Count()
+    m.countLabel.text = totalCount.ToStr() + " itens"
 
     if not hasAny then return
 
     rootNode = CreateObject("roSGNode", "ContentNode")
 
+    ' 0. Continuar assistindo (o que está pela metade, como no design 2.0)
+    if emAndamento.Count() > 0 then
+        rowProg = rootNode.CreateChild("ContentNode")
+        rowProg.title = "Continuar assistindo"
+        for each p in emAndamento
+            itemNode = rowProg.CreateChild("ContentNode")
+            itemNode.title = p.title
+            if p.poster <> invalid and p.poster <> "" then itemNode.hdPosterUrl = p.poster
+            itemPerc = 0
+            if p.percent <> invalid then itemPerc = p.percent
+            itemNode.addFields({ itemType: "vod", rawVod: p, rawItem: p, percent: itemPerc })
+        end for
+    end if
+
     ' 1. Fileira de Canais Favoritos
     canais = m.top.channels
     if favChannels.Count() > 0 and canais <> invalid then
         rowChannels = rootNode.CreateChild("ContentNode")
-        rowChannels.title = "Canais"
+        rowChannels.title = "Favoritos · canais"
 
         for each favName in favChannels
             for each ch in canais
@@ -60,7 +76,7 @@ sub refreshFavorites()
     ' 2. Fileira de Filmes e Séries Favoritos
     if favVod.Count() > 0 then
         rowVod = rootNode.CreateChild("ContentNode")
-        rowVod.title = "Filmes e séries"
+        rowVod.title = "Favoritos · filmes e séries"
 
         for each v in favVod
             itemNode = rowVod.CreateChild("ContentNode")
@@ -114,7 +130,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             return true
         end if
     else if key = "left" then
-        return true
+        return false ' sobe para o menu lateral (MainScene)
     else if key = "back" then
         return false ' Bubbles to MainScene
     end if

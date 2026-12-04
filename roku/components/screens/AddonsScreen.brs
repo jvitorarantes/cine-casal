@@ -19,7 +19,7 @@ sub init()
     ' em alguns aparelhos, letra branca sobre a caixa clara (não se via o que se digitava).
     if m.teclado.textEditBox <> invalid then
         m.teclado.textEditBox.backgroundUri = "pkg:/images/p_branca.9.png"
-        m.teclado.textEditBox.textColor = "0x11161EFF"
+        m.teclado.textEditBox.textColor = "0x151824FF"
         m.teclado.textEditBox.hintTextColor = "0x6B7280FF"
     end if
     m.botoes = m.top.findNode("botoes")
@@ -368,7 +368,7 @@ sub onManageResult(evt as Object)
     m.ocupado = false
 
     if res <> invalid and res.ok = true then
-        m.aviso.color = "#4FE3D0"
+        m.aviso.color = "#A78BFA"
         m.aviso.text = "Addons atualizados com sucesso!"
         m.top.addonsChanged = true
         showMainList()
@@ -440,7 +440,7 @@ sub salvarCampoEditor()
                 enabled: (valor <> "")
             }
             SaveDebridConfig(cfg)
-            m.aviso.color = "#4FE3D0"
+            m.aviso.color = "#A78BFA"
             if valor <> "" then
                 m.aviso.text = "API Key de " + DebridProviderDisplayName(m.selectedProviderKey) + " salva!"
             else
