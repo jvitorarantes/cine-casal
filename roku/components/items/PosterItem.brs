@@ -14,6 +14,8 @@ sub init()
     m.sub = m.top.findNode("sub")
     m.progressTrack = m.top.findNode("progressTrack")
     m.progressBar = m.top.findNode("progressBar")
+    m.rankFundo = m.top.findNode("rankFundo")
+    m.rankNum = m.top.findNode("rankNum")
     m.larguraBarra = 248
 end sub
 
@@ -57,6 +59,7 @@ end function
 
 sub modoEvento(item as Object)
     g = m.top.createChild("Group")
+    m.extra = g
     fundo = novoPoster(g, 32, 30, 170, 44, "pkg:/images/p_branca.9.png")
     fundo.blendColor = "#FF4D4F"
     selo = novoRotulo(g, 32, 30, 170, 44, "#FFFFFF", 24, "Medium", item.hora)
@@ -76,6 +79,7 @@ sub modoFiltro(item as Object)
     m.title.visible = false
     m.inicial.text = ""
     g = m.top.createChild("Group")
+    m.extra = g
     fundo = novoPoster(g, 6, 6, 280, 92, "pkg:/images/p_branca.9.png")
     fundo.blendColor = "#121520"
     if item.ativo = true then fundo.blendColor = "#342550"
@@ -84,11 +88,45 @@ sub modoFiltro(item as Object)
     valor.maxLines = 1
 end sub
 
+' Aba de Filmes, Séries, Doramas, Infantil...: botão compacto, a ativa em roxo.
+sub modoAba(item as Object)
+    m.moldura.width = 250 : m.moldura.height = 96
+    m.fundo.visible = false : m.poster.visible = false : m.canto.visible = false
+    m.title.visible = false
+    m.inicial.text = ""
+    g = m.top.createChild("Group")
+    m.extra = g
+    fundo = novoPoster(g, 6, 6, 238, 84, "pkg:/images/p_branca.9.png")
+    fundo.blendColor = "#121520"
+    if item.ativo = true then fundo.blendColor = "#342550"
+    r = novoRotulo(g, 6, 6, 238, 84, "#F7F7FB", 30, "Medium", item.title)
+    r.horizAlign = "center"
+    r.vertAlign = "center"
+    if item.ativo = true then r.color = "#D8C9FF"
+end sub
+
+' Último cartão de um Top 10: leva à lista completa daquele gênero.
+sub modoVerMais(item as Object)
+    m.fundo.blendColor = "#342550"
+    m.poster.visible = false : m.canto.visible = false
+    m.inicial.text = ""
+    m.title.visible = false
+    g = m.top.createChild("Group")
+    m.extra = g
+    seta = novoRotulo(g, 12, 120, 248, 0, "#D8C9FF", 96, "Medium", "›")
+    seta.horizAlign = "center"
+    t = novoRotulo(g, 24, 250, 224, 0, "#F7F7FB", 28, "Medium", item.title)
+    t.horizAlign = "center"
+    t.wrap = true
+    t.maxLines = 3
+end sub
+
 sub modoCategoria(item as Object)
     m.moldura.width = 720 : m.moldura.height = 410
     m.fundo.visible = false : m.poster.visible = false : m.canto.visible = false
     m.title.visible = false
     g = m.top.createChild("Group")
+    m.extra = g
     x = 12
     for each uri in item.capas
         novoPoster(g, x, 12, 174, 386, uri).loadDisplayMode = "scaleToZoom"
@@ -108,6 +146,22 @@ end sub
 sub onItemContentChange()
     item = m.top.itemContent
     if item = invalid then return
+    ' Cartão reaproveitado: desfaz o que o modo anterior (aba, ver mais, filtro...) mudou.
+    if m.extra <> invalid then
+        m.top.removeChild(m.extra)
+        m.extra = invalid
+    end if
+    m.moldura.width = 272 : m.moldura.height = 472
+    m.fundo.blendColor = "#252638"
+    m.fundo.visible = true : m.poster.visible = true : m.canto.visible = true : m.title.visible = true
+    if item.itemType = "aba" then
+        modoAba(item)
+        return
+    end if
+    if item.itemType = "vermais" then
+        modoVerMais(item)
+        return
+    end if
     if item.itemType = "categoria" then
         modoCategoria(item)
         return
@@ -137,6 +191,15 @@ sub onItemContentChange()
         end if
     end if
     if item.title <> invalid then m.title.text = item.title
+    ' Top 10: número do ranking no canto da capa
+    if item.rank <> invalid and item.rank > 0 then
+        m.rankNum.text = item.rank.ToStr()
+        m.rankFundo.visible = true
+        m.rankNum.visible = true
+    else
+        m.rankFundo.visible = false
+        m.rankNum.visible = false
+    end if
     m.sub.visible = false
     if item.subTitulo <> invalid and item.subTitulo <> "" then
         m.sub.text = item.subTitulo

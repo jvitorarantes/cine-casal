@@ -16,6 +16,8 @@
     <Poster id="canto" translation="[12, 12]" width="248" height="380" uri="pkg:/images/p_canto.9.png" />
     <Rectangle id="progressTrack" translation="[12, 384]" width="248" height="8" color="#292C3A" visible="false" />
     <Rectangle id="progressBar" translation="[12, 384]" width="0" height="8" color="#A78BFA" visible="false" />
+    <Poster id="rankFundo" translation="[22, 22]" width="64" height="50" uri="pkg:/images/p_branca.9.png" blendColor="#7545E8" visible="false" />
+    <Label id="rankNum" translation="[22, 22]" width="64" height="50" horizAlign="center" vertAlign="center" color="#FFFFFF" visible="false"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
     <Label id="title" translation="[18, 398]" width="236" height="32" maxLines="1" color="#F7F7FB"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="24" /></Label>
     <Label id="sub" translation="[18, 432]" width="236" height="26" maxLines="1" visible="false" color="#A2A5B5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="20" /></Label>
   </children>
