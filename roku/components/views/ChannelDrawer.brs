@@ -22,6 +22,8 @@ sub init()
     m.secoes = []
     m.secao = 1
     m.busca = ""
+    m.ultimaTecla = ""
+    m.okPressVisto = false
     m.area = "lista"
     m.lista.observeField("itemSelected", "onCanal")
     m.lista.observeField("itemFocused", "onFocoCanal")
@@ -310,8 +312,14 @@ sub depurar(t as String)
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
-    if not press then return false
-    depurar("painel recebeu: " + key + "  |  area=" + m.area + "  secao=" + m.secao.ToStr() + "  busca=[" + m.busca + "]")
+    m.ultimaTecla = key + " press=" + press.ToStr()
+    depurar("painel recebeu: " + m.ultimaTecla + "  |  area=" + m.area + "  secao=" + m.secao.ToStr() + "  busca=[" + m.busca + "]")
+    if key = "OK" and press then m.okPressVisto = true
+    if not press then
+        ' Alguns controles só entregam o OK ao soltar: no teclado, isso também digita.
+        if key = "OK" and m.area = "teclado" and m.okPressVisto <> true then return teclaDoTeclado("OK")
+        return false
+    end if
 
     if m.area = "teclado" then
         return teclaDoTeclado(key)
@@ -440,7 +448,7 @@ sub desenharTeclado()
     n = contarResultados()
     if n > 0 then m.teclas[39].rotulo.text = "VER " + n.ToStr()
     m.tecTexto.text = "Pesquisar: " + m.busca + "_"
-    depurar("teclado desenhado: tecla " + m.kr.ToStr() + "," + m.kc.ToStr() + "  visivel=" + m.tec.visible.ToStr() + "  lista=" + m.lista.visible.ToStr())
+    depurar("teclado desenhado (" + m.ultimaTecla + "): tecla " + m.kr.ToStr() + "," + m.kc.ToStr() + "  visivel=" + m.tec.visible.ToStr() + "  lista=" + m.lista.visible.ToStr())
     ' Prévia ao lado: quantos canais combinam e os primeiros nomes.
     if m.busca = "" then
         m.infoCanal.text = "Pesquisar canais"
