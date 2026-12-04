@@ -65,7 +65,12 @@ function ContaChave(nome as String, id as String) as String
 end function
 
 function ContaLerJson(chave as String, padrao as Dynamic) as Dynamic
-    raw = GetRegistry().Read(chave)
+    raw = ""
+    if Left(chave, 12) = "vod_progress" then
+        arq = ReadAsciiFile(ArquivoDaChave(chave))
+        if arq <> invalid then raw = arq
+    end if
+    if raw = "" then raw = GetRegistry().Read(chave)
     if raw = invalid or raw = "" then return padrao
     v = ParseJson(raw)
     if v = invalid then return padrao
@@ -175,7 +180,10 @@ sub ContaJuntarNoPerfil(id as String, chegou as Object)
                 end if
             end if
         end for
-        if mudou then reg.Write(chave, FormatJson(tudo))
+        if mudou then
+            WriteAsciiFile(ArquivoDaChave(chave), FormatJson(tudo))
+            reg.Write(chave, FormatJson(tudo))
+        end if
     end if
     if chegou.favTitulos <> invalid then
         chave = ContaChave("fav_vod", id)

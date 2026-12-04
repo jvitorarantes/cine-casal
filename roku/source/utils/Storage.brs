@@ -135,7 +135,21 @@ end sub
 
 ' ----- Progresso VOD ("Continuar Assistindo") -----
 
+function ArquivoDaChave(chave as String) as String
+    return "cachefs:/progresso_" + chave.Replace("@", "_") + ".json"
+end function
+
+function ArquivoProgresso() as String
+    return ArquivoDaChave(ChavePerfil("vod_progress"))
+end function
+
+' O progresso fica num arquivo (sem o limite pequeno do registro) e, por garantia, também no registro.
 function LoadAllProgress() as Object
+    texto = ReadAsciiFile(ArquivoProgresso())
+    if texto <> invalid and texto <> "" then
+        parsed = ParseJson(texto)
+        if parsed <> invalid then return parsed
+    end if
     reg = GetRegistry()
     raw = reg.Read(ChavePerfil("vod_progress"))
     if raw <> "" then
@@ -261,6 +275,7 @@ sub GravarProgresso(all as Object)
         ultimo = lista.Pop()
         all.Delete(ultimo.k)
     end while
+    WriteAsciiFile(ArquivoProgresso(), FormatJson(all))
     reg = GetRegistry()
     tentativas = 0
     while tentativas < 12
@@ -388,9 +403,7 @@ sub RemoveInProgress(title as String)
         end if
     end for
     if changed then
-        reg = GetRegistry()
-        reg.Write(ChavePerfil("vod_progress"), FormatJson(all))
-        reg.Flush()
+        GravarProgresso(all)
     end if
 end sub
 
