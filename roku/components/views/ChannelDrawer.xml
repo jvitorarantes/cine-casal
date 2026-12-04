@@ -34,11 +34,14 @@
       <Group id="tecladoGrupo" translation="[40, 342]" visible="false">
         <Label id="tecladoTexto" translation="[10, 0]" width="780" height="56" vertAlign="center" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="38" /></Label>
       </Group>
+      <!-- Resultados da pesquisa, ao lado do teclado, já clicáveis -->
+      <Label id="buscaConta" translation="[990, 270]" width="860" visible="false" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="34" /></Label>
+      <MarkupList id="listaBusca" translation="[990, 330]" itemComponentName="CanalItem" itemSize="[810, 172]" itemSpacing="[0, 4]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
       <Label id="depuraTexto" translation="[40, 1020]" width="1840" height="40" color="#FFD166"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
       <Label translation="[60, 950]" width="820" wrap="true" numLines="2" text="OK assiste  ·  * (asterisco) favorita e abre o menu  ·  esquerda: seções  ·  direita: fontes" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
 
       <!-- Prévia: o vídeo fica por baixo, nesta janela -->
-      <Poster translation="[944, 708]" width="880" height="290" uri="pkg:/images/p_chip.9.png" />
+      <Poster id="infoFundo" translation="[944, 708]" width="880" height="290" uri="pkg:/images/p_chip.9.png" />
       <Label id="infoCanal" translation="[988, 750]" width="800" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="30" /></Label>
       <Label id="infoPrograma" translation="[988, 800]" width="800" maxLines="1" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="42" /></Label>
       <Label id="infoHora" translation="[988, 868]" width="800" color="#D5DCE5"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="30" /></Label>

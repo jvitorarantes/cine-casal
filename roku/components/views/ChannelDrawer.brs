@@ -15,6 +15,12 @@ sub init()
     m.infoHora = m.top.findNode("infoHora")
     m.infoSeguir = m.top.findNode("infoSeguir")
     m.depuraTexto = m.top.findNode("depuraTexto")
+    m.listaBusca = m.top.findNode("listaBusca")
+    m.buscaConta = m.top.findNode("buscaConta")
+    m.infoFundo = m.top.findNode("infoFundo")
+    m.listaBusca.observeField("itemSelected", "onCanalBusca")
+    m.apertadas = {}
+    m.achados = invalid
     m.tec = m.top.findNode("tecladoGrupo")
     m.tecTexto = m.top.findNode("tecladoTexto")
     construirTeclado()
@@ -183,8 +189,16 @@ sub marcarChips()
             end if
         end if
     end for
-    m.tec.visible = (m.area = "teclado")
-    m.lista.visible = (m.area <> "teclado")
+    buscando = (m.area = "teclado" or m.area = "resultados")
+    m.tec.visible = buscando
+    m.listaBusca.visible = buscando
+    m.buscaConta.visible = buscando
+    m.lista.visible = not buscando
+    m.infoCanal.visible = not buscando
+    m.infoPrograma.visible = not buscando
+    m.infoHora.visible = not buscando
+    m.infoSeguir.visible = not buscando
+    m.infoFundo.visible = not buscando
     if m.posChip <> invalid and m.secao < m.posChip.Count() then
         p = m.posChip[m.secao]
         desloca = 0
@@ -269,7 +283,7 @@ sub onOpenChange()
     m.painel.visible = m.top.isOpen
     if not m.top.isOpen then
         m.top.tecladoAberto = false
-        if m.area = "teclado" then m.area = "lista"
+        if m.area = "teclado" or m.area = "resultados" then m.area = "lista"
     end if
     if m.top.isOpen then
         m.area = "lista"
@@ -314,15 +328,22 @@ end sub
 function onKeyEvent(key as String, press as Boolean) as Boolean
     m.ultimaTecla = key + " press=" + press.ToStr()
     depurar("painel recebeu: " + m.ultimaTecla + "  |  area=" + m.area + "  secao=" + m.secao.ToStr() + "  busca=[" + m.busca + "]")
-    if key = "OK" and press then m.okPressVisto = true
-    if not press then
-        ' Alguns controles só entregam o OK ao soltar: no teclado, isso também digita.
-        if key = "OK" and m.area = "teclado" and m.okPressVisto <> true then return teclaDoTeclado("OK")
-        return false
+    if press then
+        m.apertadas[key] = true
+    else
+        if m.apertadas[key] = true then
+            m.apertadas[key] = false
+            return false
+        end if
+        ' Este controle entrega algumas teclas (OK, *) só ao soltar: trata a soltura como o aperto.
+        press = true
     end if
 
     if m.area = "teclado" then
         return teclaDoTeclado(key)
+    end if
+    if m.area = "resultados" then
+        return teclaDosResultados(key)
     end if
 
     if m.area = "chips" then
@@ -445,22 +466,28 @@ sub desenharTeclado()
             t.rotulo.color = "#FFFFFF"
         end if
     end for
-    n = contarResultados()
-    if n > 0 then m.teclas[39].rotulo.text = "VER " + n.ToStr()
     m.tecTexto.text = "Pesquisar: " + m.busca + "_"
-    depurar("teclado desenhado (" + m.ultimaTecla + "): tecla " + m.kr.ToStr() + "," + m.kc.ToStr() + "  visivel=" + m.tec.visible.ToStr() + "  lista=" + m.lista.visible.ToStr())
-    ' Prévia ao lado: quantos canais combinam e os primeiros nomes.
+    atualizarResultados()
+    depurar("teclado desenhado (" + m.ultimaTecla + "): tecla " + m.kr.ToStr() + "," + m.kc.ToStr())
+end sub
+
+' Os canais que combinam aparecem ao lado a cada letra, prontos para assistir.
+sub atualizarResultados()
+    no = noDaBusca()
+    marcarFavoritos(no)
+    m.achados = no
+    m.listaBusca.content = no
+    n = no.getChildCount()
     if m.busca = "" then
-        m.infoCanal.text = "Pesquisar canais"
-        m.infoPrograma.text = "Escolha as letras e aperte OK"
-        m.infoHora.text = ""
-        m.infoSeguir.text = ""
+        m.buscaConta.text = "Digite o nome do canal"
+    else if n = 0 then
+        m.buscaConta.text = "Nenhum canal encontrado"
+    else if n = 1 then
+        m.buscaConta.text = "1 canal encontrado"
     else
-        m.infoCanal.text = n.ToStr() + " canais encontrados"
-        m.infoPrograma.text = primeirosNomes()
-        m.infoHora.text = "Escolha VER para ver a lista"
-        m.infoSeguir.text = ""
+        m.buscaConta.text = n.ToStr() + " canais encontrados"
     end if
+    if n > 0 then m.teclas[39].rotulo.text = "VER " + n.ToStr() else m.teclas[39].rotulo.text = "VER"
 end sub
 
 function contarResultados() as Integer
@@ -503,7 +530,12 @@ function teclaDoTeclado(key as String) as Boolean
     else if key = "right" then
         limite = 8
         if m.kr = 4 then limite = 3
-        if m.kc < limite then m.kc = m.kc + 1
+        if m.kc < limite then
+            m.kc = m.kc + 1
+        else if m.achados <> invalid and m.achados.getChildCount() > 0 then
+            irParaResultados()
+            return true
+        end if
     else if key = "up" then
         if m.kr > 0 then
             if m.kr = 4 then m.kc = m.kc * 2
@@ -525,7 +557,11 @@ function teclaDoTeclado(key as String) as Boolean
         else if t.acao = "lmp" then
             m.busca = ""
         else if t.acao = "ver" then
-            sairDoTeclado()
+            if m.achados <> invalid and m.achados.getChildCount() > 0 then
+                irParaResultados()
+            else
+                sairDoTeclado()
+            end if
             return true
         end if
     else
@@ -534,3 +570,36 @@ function teclaDoTeclado(key as String) as Boolean
     desenharTeclado()
     return true
 end function
+
+
+sub irParaResultados()
+    m.area = "resultados"
+    m.listaBusca.setFocus(true)
+    desenharChips()
+end sub
+
+function teclaDosResultados(key as String) as Boolean
+    if key = "left" or key = "back" then
+        m.area = "teclado"
+        m.top.setFocus(true)
+        desenharTeclado()
+        return true
+    else if key = "options" or key = "replay" then
+        i = m.listaBusca.itemFocused
+        if m.achados <> invalid and i >= 0 and i < m.achados.getChildCount() then
+            c = m.achados.getChild(i)
+            ToggleFavoriteChannel(c.title)
+            marcarFavoritos(m.achados)
+            m.listaBusca.content = m.achados
+            m.listaBusca.jumpToItem = i
+            m.top.favoritou = c.title
+        end if
+        return true
+    end if
+    return false
+end function
+
+sub onCanalBusca()
+    i = m.listaBusca.itemSelected
+    if m.achados <> invalid and i >= 0 and i < m.achados.getChildCount() then m.top.channelSelected = m.achados.getChild(i)
+end sub
