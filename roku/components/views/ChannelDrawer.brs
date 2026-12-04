@@ -16,7 +16,8 @@ sub init()
     m.infoSeguir = m.top.findNode("infoSeguir")
 
     m.secoes = []
-    m.secao = 0
+    m.secao = 1
+    m.busca = ""
     m.area = "lista"
     m.lista.observeField("itemSelected", "onCanal")
     m.lista.observeField("itemFocused", "onFocoCanal")
@@ -45,8 +46,9 @@ sub atualizarSecoes()
     ' A aba Favoritos (só de canais) fica sempre no começo, mesmo vazia.
     m.temFavoritos = true
     ordem.Unshift("Favoritos")
+    ordem.Unshift("Pesquisar")
     m.secoes = ordem
-    if m.secao >= ordem.Count() then m.secao = 0
+    if m.secao >= ordem.Count() then m.secao = 1
     desenharChips()
 end sub
 
@@ -59,6 +61,41 @@ function totalDeCanais() as Integer
 end function
 
 ' Favoritos é a única seção montada na hora: são poucos.
+sub clonarCanal(raiz as Object, c as Object)
+    no = raiz.CreateChild("ContentNode")
+    no.title = c.title
+    no.hdPosterUrl = c.hdPosterUrl
+    no.addFields({ name: c.name, number: c.number, category: c.category, logo: c.logo, variants: c.variants, numero: c.numero, grupoTexto: c.grupoTexto, programa: c.programa, progresso: c.progresso, ini: c.ini, fim: c.fim, seguinte: c.seguinte })
+end sub
+
+' Minúsculas e sem acento, para a pesquisa achar "Globo" ou "Séries" sem se preocupar com isso.
+function NormalizarBusca(t as String) as String
+    t = LCase(t)
+    de = ["á", "à", "â", "ã", "ä", "é", "è", "ê", "ë", "í", "ì", "î", "ó", "ò", "ô", "õ", "ö", "ú", "ù", "û", "ü", "ç"]
+    para = ["a", "a", "a", "a", "a", "e", "e", "e", "e", "i", "i", "i", "o", "o", "o", "o", "o", "u", "u", "u", "u", "c"]
+    for i = 0 to de.Count() - 1
+        t = t.Replace(de[i], para[i])
+    end for
+    return t
+end function
+
+function noDaBusca() as Object
+    raiz = CreateObject("roSGNode", "ContentNode")
+    if m.busca = "" then return raiz
+    q = NormalizarBusca(m.busca)
+    for i = 0 to m.arvore.getChildCount() - 1
+        secao = m.arvore.getChild(i)
+        for j = 0 to secao.getChildCount() - 1
+            c = secao.getChild(j)
+            if Instr(1, NormalizarBusca(c.title), q) > 0 then
+                clonarCanal(raiz, c)
+                if raiz.getChildCount() >= 100 then return raiz
+            end if
+        end for
+    end for
+    return raiz
+end function
+
 function noDosFavoritos() as Object
     nomes = {}
     for each f in LoadFavoriteChannels()
@@ -70,10 +107,7 @@ function noDosFavoritos() as Object
         for j = 0 to secao.getChildCount() - 1
             c = secao.getChild(j)
             if nomes.DoesExist(c.title) then
-                no = raiz.CreateChild("ContentNode")
-                no.title = c.title
-                no.hdPosterUrl = c.hdPosterUrl
-                no.addFields({ name: c.name, number: c.number, category: c.category, logo: c.logo, variants: c.variants, numero: c.numero, grupoTexto: c.grupoTexto, programa: c.programa, progresso: c.progresso, ini: c.ini, fim: c.fim, seguinte: c.seguinte })
+                clonarCanal(raiz, c)
             end if
         end for
     end for
@@ -86,6 +120,7 @@ sub desenharChips()
     m.posChip = []
     for i = 0 to m.secoes.Count() - 1
         t = m.secoes[i]
+        if i = 0 and m.busca <> "" then t = "Pesquisar: " + Left(m.busca, 14)
         w = Len(t) * 15 + 52
         g = m.chips.createChild("Group")
         g.id = "chip" + i.ToStr()
@@ -132,11 +167,12 @@ end sub
 sub preencher()
     if m.arvore = invalid or m.secoes.Count() = 0 then return
     nome = m.secoes[m.secao]
-    if nome = "Favoritos" then
+    if nome = "Pesquisar" then
+        conteudo = noDaBusca()
+    else if nome = "Favoritos" then
         conteudo = noDosFavoritos()
     else
-        indice = m.secao
-        if m.temFavoritos then indice = indice - 1
+        indice = m.secao - 2
         conteudo = m.arvore.getChild(indice)
     end if
     m.conteudo = conteudo
@@ -145,6 +181,16 @@ sub preencher()
     m.contaTotal.text = totalDeCanais().ToStr()
     if conteudo.getChildCount() > 0 then
         mostrarInfo(conteudo.getChild(0))
+    else if nome = "Pesquisar" then
+        if m.busca = "" then
+            m.infoCanal.text = "Pesquisar canais"
+            m.infoPrograma.text = "Aperte OK para digitar o nome do canal"
+        else
+            m.infoCanal.text = "Nenhum canal encontrado"
+            m.infoPrograma.text = "Nada com """ + m.busca + """. Aperte OK para pesquisar de novo"
+        end if
+        m.infoHora.text = ""
+        m.infoSeguir.text = ""
     else
         m.infoCanal.text = "Nenhum canal favorito"
         m.infoPrograma.text = "Em qualquer canal, aperte o botão Replay do controle para favoritar"
@@ -197,8 +243,7 @@ sub onOpenChange()
         if m.arvore <> invalid and m.secoes.Count() > 0 then
             ' Abre na seção e no canal que estão tocando.
             n = m.top.selectedIndex
-            base = 0
-            if m.temFavoritos then base = 1
+            base = 2
             for i = 0 to m.arvore.getChildCount() - 1
                 secao = m.arvore.getChild(i)
                 for j = 0 to secao.getChildCount() - 1
@@ -231,6 +276,9 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             m.secao = m.secao - 1
         else if key = "right" and m.secao < m.secoes.Count() - 1 then
             m.secao = m.secao + 1
+        else if key = "OK" and m.secao = 0 then
+            abrirBusca()
+            return true
         else if key = "down" or key = "OK" then
             m.area = "lista"
             marcarChips()
@@ -279,3 +327,35 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     end if
     return false
 end function
+
+
+' ----- Pesquisa de canais -----
+
+sub abrirBusca()
+    d = CreateObject("roSGNode", "StandardKeyboardDialog")
+    d.title = "Pesquisar canais"
+    d.text = m.busca
+    d.buttons = ["Pesquisar", "Limpar", "Cancelar"]
+    d.observeField("buttonSelected", "onBusca")
+    m.top.getScene().dialog = d
+end sub
+
+sub onBusca(evt as Object)
+    d = evt.getRoSGNode()
+    b = evt.getData()
+    if b = 0 then
+        m.busca = d.text.Trim()
+    else if b = 1 then
+        m.busca = ""
+    end if
+    d.close = true
+    desenharChips()
+    preencher()
+    if b <> 2 and m.busca <> "" then
+        m.area = "lista"
+        marcarChips()
+        m.lista.setFocus(true)
+    else
+        m.top.setFocus(true)
+    end if
+end sub
