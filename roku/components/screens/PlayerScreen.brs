@@ -74,6 +74,13 @@ sub onPlayItemChange()
     m.bufferingGroup.visible = true
 
     m.playerOsd.title = item.title
+    miniatura = ""
+    if item.backdrop <> invalid and item.backdrop <> "" then
+        miniatura = item.backdrop
+    else if item.poster <> invalid then
+        miniatura = item.poster
+    end if
+    m.playerOsd.seekThumb = miniatura
     if item.isSeries then
         epTitle = "Episódio 1"
         if item.episodeTitle <> invalid and item.episodeTitle <> "" then
@@ -715,7 +722,7 @@ sub irParaEpisodio(delta as Integer)
     m.playerOsd.seekHint = ""
     m.top.playItem = item
     onPlayItemChange()
-    mostrarDica("Episódio " + novo.ToStr())
+    mostrarDica("Episódio " + novo.ToStr() + " de " + item.title)
 end sub
 
 sub onOsdSkipIntro()

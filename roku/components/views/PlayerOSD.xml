@@ -12,6 +12,7 @@
     <field id="seekRequested" type="integer" value="0" alwaysNotify="true" />
     <field id="isOpen" type="boolean" value="false" onChange="onOpenChange" />
     <field id="seekHint" type="string" value="" onChange="onSeekHint" />
+    <field id="seekThumb" type="string" value="" onChange="onSeekHint" />
   </interface>
 
   <children>
@@ -47,8 +48,9 @@
 
     <!-- Aviso central: quanto está avançando/voltando e mensagens rápidas -->
     <Group id="seekHintGroup" translation="[560, 470]" visible="false">
-      <Rectangle width="800" height="110" color="#000000C8" />
-      <Label id="seekHintLabel" width="800" height="110" horizAlign="center" vertAlign="center" text="" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="40" /></Label>
+      <Rectangle width="800" height="130" color="#000000D0" />
+      <Poster id="seekThumbPoster" translation="[15, 15]" width="160" height="100" loadDisplayMode="scaleToZoom" visible="false" />
+      <Label id="seekHintLabel" translation="[0, 0]" width="800" height="130" horizAlign="center" vertAlign="center" text="" color="#FFFFFF"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="40" /></Label>
     </Group>
 
     <!-- Timer para auto-esconder OSD -->

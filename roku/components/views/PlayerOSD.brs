@@ -14,6 +14,7 @@ sub init()
     m.btnPlayPause = m.top.findNode("btnPlayPause")
     m.seekHintGroup = m.top.findNode("seekHintGroup")
     m.seekHintLabel = m.top.findNode("seekHintLabel")
+    m.seekThumbPoster = m.top.findNode("seekThumbPoster")
     m.dicaTeclas = m.top.findNode("dicaTeclas")
     m.hideTimer = m.top.findNode("hideTimer")
     m.hideTimer.observeField("fire", "hideOSD")
@@ -32,6 +33,17 @@ end sub
 
 sub onSeekHint()
     m.seekHintLabel.text = m.top.seekHint
+    ' Com imagem do título: miniatura à esquerda e o texto ao lado.
+    if m.top.seekThumb <> "" then
+        m.seekThumbPoster.uri = m.top.seekThumb
+        m.seekThumbPoster.visible = true
+        m.seekHintLabel.translation = [190, 0]
+        m.seekHintLabel.width = 590
+    else
+        m.seekThumbPoster.visible = false
+        m.seekHintLabel.translation = [0, 0]
+        m.seekHintLabel.width = 800
+    end if
     m.seekHintGroup.visible = (m.top.seekHint <> "")
 end sub
 
