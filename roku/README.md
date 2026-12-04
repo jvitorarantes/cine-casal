@@ -1,4 +1,4 @@
-# The Original TV para Roku (v4.2.4 — design 2.0)
+# The Original TV para Roku (v4.2.5 — design 2.0)
 
 Código-fonte do app Roku (BrightScript / SceneGraph). Para instalar: compacte o **conteúdo** desta pasta
 (`manifest`, `source`, `components`, `images`, `fonts` na raiz do zip) e envie pelo modo desenvolvedor da Roku.

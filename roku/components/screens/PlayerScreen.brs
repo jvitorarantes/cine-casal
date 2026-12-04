@@ -675,7 +675,7 @@ sub acumularSeek(dir as Integer, fixo = 0 as Integer)
     sinal = "+"
     if m.seekAcc < 0 then sinal = "-"
     m.playerOsd.positionSec = Int(alvo)
-    m.playerOsd.seekHint = sinal + FormatSecondsToTime(Abs(m.seekAcc)) + "   →   " + FormatSecondsToTime(Int(alvo))
+    m.playerOsd.seekHint = sinal + FormatSecondsToTime(Abs(m.seekAcc)) + "   para   " + FormatSecondsToTime(Int(alvo))
     m.seekTimer.control = "stop"
     m.seekTimer.control = "start"
 end sub
@@ -825,7 +825,7 @@ sub abrirOpcoes()
             detalheStr = ""
             if st <> invalid then
                 if st.title <> invalid and st.title <> "" then tituloStr = st.title
-                if i = m.candidateIdx then tituloStr = "● " + tituloStr
+                if i = m.candidateIdx then tituloStr = "> " + tituloStr
                 if st.detail <> invalid then detalheStr = st.detail
             end if
             lista.Push({ titulo: tituloStr, detalhe: detalheStr })
