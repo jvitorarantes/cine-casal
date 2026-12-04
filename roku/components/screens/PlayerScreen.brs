@@ -698,7 +698,9 @@ end sub
 ' Troca de episódio: delta = 1 próximo, -1 anterior. Mantém a fonte (bingeGroup) que estava tocando.
 sub irParaEpisodio(delta as Integer)
     item = m.top.playItem
-    if item = invalid or item.isSeries <> true or item.episode = invalid then return
+    if item = invalid or item.isSeries <> true then return
+    ' Série aberta por outro caminho (sem número de episódio): conta como o episódio 1.
+    if item.episode = invalid or item.episode < 1 then item.episode = 1
     novo = item.episode + delta
     if novo < 1 then
         mostrarDica("Este é o primeiro episódio")
@@ -752,7 +754,7 @@ sub abrirOpcoes()
     m.opcoes = []
     lista = []
     itemAtual = m.top.playItem
-    if itemAtual <> invalid and itemAtual.isSeries = true and itemAtual.episode <> invalid then
+    if itemAtual <> invalid and itemAtual.isSeries = true then
         lista.Push({ titulo: "Próximo episódio" })
         m.opcoes.Push({ tipo: "acao", valor: "prox" })
         lista.Push({ titulo: "Episódio anterior" })
