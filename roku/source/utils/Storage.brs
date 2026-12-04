@@ -175,13 +175,13 @@ function UltimoTudo() as Object
 end function
 
 ' Grava onde a pessoa está (já ao começar o episódio e a cada 5 s). Terminou: apaga.
-sub UltimoGravar(titulo as String, temporada as Integer, episodio as Integer, tituloEp as String, pos as Integer, dur as Integer, serie as Boolean)
+sub UltimoGravar(titulo as String, temporada as Integer, episodio as Integer, tituloEp as String, posSeg as Integer, dur as Integer, serie as Boolean)
     if titulo = "" then return
     tudo = UltimoTudo()
-    if dur > 300 and pos >= Int(dur * 0.92) then
+    if dur > 300 and posSeg >= Int(dur * 0.92) then
         if tudo[titulo] <> invalid then tudo.Delete(titulo)
     else
-        tudo[titulo] = { title: titulo, season: temporada, episode: episodio, episodeTitle: tituloEp, position: pos, duration: dur, isSeries: serie, updatedAt: CreateObject("roDateTime").AsSeconds() }
+        tudo[titulo] = { title: titulo, season: temporada, episode: episodio, episodeTitle: tituloEp, position: posSeg, duration: dur, isSeries: serie, updatedAt: CreateObject("roDateTime").AsSeconds() }
     end if
     lista = []
     for each k in tudo

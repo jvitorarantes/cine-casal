@@ -1,10 +1,12 @@
-# The Original TV para Roku (v4.2.2 — design 2.0)
+# The Original TV para Roku (v4.2.3 — design 2.0)
 
 Código-fonte do app Roku (BrightScript / SceneGraph). Para instalar: compacte o **conteúdo** desta pasta
 (`manifest`, `source`, `components`, `images`, `fonts` na raiz do zip) e envie pelo modo desenvolvedor da Roku.
 
 ```bash
-cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.2.2: ao abrir uma série que você já começou, o botão vira "Continuar T4:E3 12:34" e o episódio fica destacado ("CONTINUAR 12:34") na fileira, que já abre nele; o ponto é gravado num registro próprio desde o início do episódio e a cada 5 s, e o player pula para o segundo exato mesmo que o Roku ignore o ponto de partida.
+cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.2.3: corrige o app que não abria na 4.2.2 (um nome reservado do BrightScript, `pos`, usado como parâmetro). O resto é igual à 4.2.2.
+
+Novidades da 4.2.2: ao abrir uma série que você já começou, o botão vira "Continuar T4:E3 12:34" e o episódio fica destacado ("CONTINUAR 12:34") na fileira, que já abre nele; o ponto é gravado num registro próprio desde o início do episódio e a cada 5 s, e o player pula para o segundo exato mesmo que o Roku ignore o ponto de partida.
 
 Novidades da 4.2.1: o progresso (episódio, temporada, minuto e segundo) agora é gravado num arquivo do aparelho, sem o limite pequeno do registro do Roku, que enchia e recusava a gravação por episódio (só o histórico da série era salvo); o registro continua como cópia de reserva. 
 
