@@ -264,6 +264,10 @@ end sub
 
 sub onOpenChange()
     m.painel.visible = m.top.isOpen
+    if not m.top.isOpen then
+        m.top.tecladoAberto = false
+        if m.area = "teclado" then m.area = "lista"
+    end if
     if m.top.isOpen then
         m.area = "lista"
         marcarChips()
@@ -341,16 +345,16 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         c = canalEm(m.lista.itemFocused)
         if c <> invalid then m.top.fontesRequested = c
         return true
-    else if key = "options" then
-        c = canalEm(m.lista.itemFocused)
-        if c <> invalid then m.top.menuRequested = c
-        return true
-    else if key = "replay" then
+    else if key = "options" or key = "replay" then
+        ' * (ou Replay) favorita/desfavorita o canal em foco na hora.
         c = canalEm(m.lista.itemFocused)
         if c <> invalid then
             ToggleFavoriteChannel(c.title)
+            foco = m.lista.itemFocused
             atualizarSecoes()
             preencher()
+            if foco > 0 then m.lista.jumpToItem = foco
+            m.top.favoritou = c.title
         end if
         return true
     else if key = "back" then
@@ -365,6 +369,7 @@ end function
 
 sub abrirBusca()
     m.area = "teclado"
+    m.top.tecladoAberto = true
     m.kr = 0
     m.kc = 0
     marcarChips()
@@ -455,6 +460,7 @@ function primeirosNomes() as String
 end function
 
 sub sairDoTeclado()
+    m.top.tecladoAberto = false
     m.area = "chips"
     preencher()
     if m.busca <> "" and m.conteudo.getChildCount() > 0 then

@@ -10,6 +10,10 @@
     <field id="menuRequested" type="node" alwaysNotify="true" />
     <!-- Quem favoritou/desfavoritou fora do painel avisa aqui para os corações atualizarem. -->
     <field id="atualizar" type="boolean" alwaysNotify="true" onChange="onAtualizar" />
+    <!-- Enquanto digita a pesquisa, o vídeo é escondido (ele é desenhado por cima do painel). -->
+    <field id="tecladoAberto" type="boolean" value="false" alwaysNotify="true" />
+    <!-- Nome do canal que acabou de ser favoritado/desfavoritado (a tela mostra o aviso). -->
+    <field id="favoritou" type="string" alwaysNotify="true" />
   </interface>
 
   <children>
