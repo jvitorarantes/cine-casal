@@ -751,7 +751,9 @@ sub onGuiaVoltar()
 end sub
 
 sub onLiveHomeRequested()
-    switchScreen("live")
+    ' Voltar na TV ao vivo em tela cheia sai do canal e vai para o Início
+    ' (antes recriava a própria tela de canais e parecia sair e voltar).
+    switchScreen("home")
 end sub
 
 sub onSairDoApp()
