@@ -457,9 +457,10 @@ function screenToNavIndex(name as String) as Integer
     if name = "home" then return 0
     if name = "vod" then return 1
     if name = "live" or name = "guide" then return 2
-    if name = "favorites" or name = "historico" then return 3
-    if name = "search" then return 4
-    if name = "settings" or name = "minhas" or name = "addons" then return 5
+    if name = "favorites" then return 3
+    if name = "historico" then return 4
+    if name = "search" then return 5
+    if name = "settings" or name = "minhas" or name = "addons" then return 6
     return 0
 end function
 
