@@ -107,7 +107,8 @@ sub onPlayItemChange()
     m.manualStreamChoice = false
     m.autoSubtitleApplied = false
     m.resumePos = 0
-    if item.resumePos <> invalid then m.resumePos = item.resumePos
+    m.saltoRetomada = false
+    if item.resumePos <> invalid then m.resumePos = Int(Val(item.resumePos.ToStr()))
     if item.extraSubtitles <> invalid and Type(item.extraSubtitles) = "roArray" then
         m.addonSubtitles = item.extraSubtitles
     end if
@@ -539,6 +540,11 @@ sub onVideoState()
     if m.encerrado = true or m.trocandoStream = true or m.videoPlayer = invalid then return
     state = m.videoPlayer.state
     if state = "playing" then
+        ' Reforço: se o Roku ignorou o ponto de partida, pula para o segundo exato.
+        if m.resumePos > 0 and m.saltoRetomada <> true then
+            m.saltoRetomada = true
+            if Abs(m.videoPlayer.position - m.resumePos) > 3 then m.videoPlayer.seek = m.resumePos
+        end if
         m.bufferingGroup.visible = false
         m.errorGroup.visible = false
         m.loadingLabel.text = "Carregando vídeo..."
@@ -733,18 +739,23 @@ end sub
 
 sub saveCurrentProgress()
     if m.top.playItem = invalid then return
+    item = m.top.playItem
     currentPos = Int(m.videoPlayer.position)
     dur = Int(m.videoPlayer.duration)
+    season = 0
+    episode = 0
+    epTitle = ""
+    url = ""
+    if item.season <> invalid then season = Int(Val(item.season.ToStr()))
+    if item.episode <> invalid then episode = Int(Val(item.episode.ToStr()))
+    if item.episodeTitle <> invalid then epTitle = item.episodeTitle
+    if item.url <> invalid then url = item.url
+    ' Não sobrescreve com 0 s antes de o vídeo andar (senão apagaria onde parou).
+    if currentPos > 0 or m.resumePos = 0 then
+        ehSerie = (item.isSeries = true)
+        UltimoGravar(item.title, season, episode, epTitle, currentPos, dur, ehSerie)
+    end if
     if dur > 60 then
-        item = m.top.playItem
-        season = 0
-        episode = 0
-        epTitle = ""
-        url = ""
-        if item.season <> invalid then season = item.season
-        if item.episode <> invalid then episode = item.episode
-        if item.episodeTitle <> invalid then epTitle = item.episodeTitle
-        if item.url <> invalid then url = item.url
         SaveVODProgress(item.title, currentPos, dur, season, episode, epTitle, url, { poster: item.poster, isSeries: item.isSeries, letter: item.letter })
     end if
 end sub

@@ -7,6 +7,7 @@ sub init()
     m.title = m.top.findNode("title")
     m.epBadge = m.top.findNode("epBadge")
     m.focusBorder = m.top.findNode("focusBorder")
+    m.marca = m.top.findNode("marca")
 end sub
 
 sub onItemContentChange()
@@ -22,6 +23,13 @@ sub onItemContentChange()
             m.epBadge.text = "EPISÓDIO " + item.episodeNum.ToStr()
         else
             m.epBadge.text = "EPISÓDIO"
+        end if
+        m.epBadge.color = "#FF5C5C"
+        m.marca.visible = false
+        if item.continuar <> invalid and item.continuar <> "" then
+            m.epBadge.text = item.continuar
+            m.epBadge.color = "#08110C"
+            m.marca.visible = true
         end if
     end if
 end sub

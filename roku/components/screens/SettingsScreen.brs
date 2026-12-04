@@ -223,6 +223,7 @@ sub onItemSelected()
         reg = GetRegistry()
         reg.Delete(ChavePerfil("vod_progress"))
         DeleteFile(ArquivoProgresso())
+        DeleteFile(ArquivoUltimo())
         reg.Flush()
         m.top.reloadRequested = true
     end if

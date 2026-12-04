@@ -144,14 +144,20 @@ sub onItemChange()
     end if
 
     ' Progresso salvo ("Continuar Assistindo")
-    prog = GetVODProgress(item.title)
-    if prog <> invalid and prog.position > 5 then
+    prog = GetRetomada(item.title)
+    m.retomada = prog
+    temEp = (item.isSeries = true and prog <> invalid and prog.season <> invalid and prog.season > 0 and prog.episode <> invalid and prog.episode > 0)
+    if prog <> invalid and (prog.position > 5 or temEp) then
         m.resumeBtnGroup.visible = true
         rotulo = "Continuar"
         if item.isSeries = true and prog.season <> invalid and prog.season > 0 and prog.episode <> invalid and prog.episode > 0 then
             rotulo = rotulo + " T" + prog.season.ToStr() + ":E" + prog.episode.ToStr()
         end if
-        m.resumeBtnText.text = rotulo + Chr(10) + TempoMinSeg(prog.position)
+        if prog.position > 5 then
+            m.resumeBtnText.text = rotulo + Chr(10) + TempoMinSeg(prog.position)
+        else
+            m.resumeBtnText.text = rotulo
+        end if
         m.versionBtnGroup.translation = [552, 0]
         m.sourcesBtnGroup.translation = [858, 0]
         m.favBtnGroup.translation = [1094, 0]
@@ -386,11 +392,14 @@ sub populatePlaceholderEpisodes(item as Object, seasonNum as Integer)
             episodeTitle: "T" + seasonNum.ToStr() + ":E" + ep.ToStr() + " - Episódio " + ep.ToStr(),
             rawVideoId: "",
             episodeCount: 0,
-            rawItem: item
+            rawItem: item,
+            continuar: ""
         })
     end for
 
+    idxCont = destacarContinuar(row, seasonNum)
     m.episodesRowList.content = root
+    if idxCont >= 0 then m.episodesRowList.jumpToRowItem = [0, idxCont]
 end sub
 
 sub populateRealEpisodes(item as Object, seasonNum as Integer, episodes as Object)
@@ -425,12 +434,32 @@ sub populateRealEpisodes(item as Object, seasonNum as Integer, episodes as Objec
             episodeTitle: "T" + seasonNum.ToStr() + ":E" + epNum.ToStr() + " - " + epName,
             rawVideoId: rawVid,
             episodeCount: epCount,
-            rawItem: item
+            rawItem: item,
+            continuar: ""
         })
     end for
 
+    idxCont = destacarContinuar(row, seasonNum)
     m.episodesRowList.content = root
+    if idxCont >= 0 then m.episodesRowList.jumpToRowItem = [0, idxCont]
 end sub
+
+' Marca na fileira o episódio em que a pessoa parou ("CONTINUAR 12:34") e leva a lista até ele.
+function destacarContinuar(row as Object, seasonNum as Integer) as Integer
+    r = m.retomada
+    if r = invalid or r.season = invalid or r.episode = invalid then return -1
+    if r.season <> seasonNum or r.episode < 1 then return -1
+    for i = 0 to row.getChildCount() - 1
+        n = row.getChild(i)
+        if n.episodeNum = r.episode then
+            txt = "CONTINUAR"
+            if r.position <> invalid and r.position > 5 then txt = txt + " " + TempoMinSeg(r.position)
+            n.continuar = txt
+            return i
+        end if
+    end for
+    return -1
+end function
 
 sub switchToSeason(seasonNum as Integer)
     if seasonNum = m.currentSeason then return
@@ -572,7 +601,12 @@ sub onEpisodeSelected()
             if epNode.rawVideoId <> invalid then rawVid = epNode.rawVideoId
             epCnt = 0
             if epNode.episodeCount <> invalid then epCnt = epNode.episodeCount
-            m.top.playRequested = buildPlayRequestBase(epNode.seasonNum, epNode.episodeNum, epNode.episodeTitle, 0, rawVid, epCnt)
+            resPos = 0
+            r = m.retomada
+            if r <> invalid and r.season <> invalid and r.episode <> invalid and r.position <> invalid then
+                if r.season = epNode.seasonNum and r.episode = epNode.episodeNum and r.position > 5 then resPos = r.position
+            end if
+            m.top.playRequested = buildPlayRequestBase(epNode.seasonNum, epNode.episodeNum, epNode.episodeTitle, resPos, rawVid, epCnt)
         end if
     end if
 end sub
@@ -799,12 +833,12 @@ sub handleButtonClick()
         m.top.playRequested = buildPlayRequestBase(m.currentSeason, 1, ep1Title, 0, "", epCnt)
     else if m.focusedButton = 1 then
         ' Continuar de onde parou
-        prog = GetVODProgress(item.title)
+        prog = GetRetomada(item.title)
         resPos = 0
         resSeason = 1
         resEp = 1
         if prog <> invalid then
-            if prog.position <> invalid then resPos = prog.position
+            if prog.position <> invalid and prog.position > 5 then resPos = prog.position
             if prog.season <> invalid and prog.season > 0 then resSeason = prog.season
             if prog.episode <> invalid and prog.episode > 0 then resEp = prog.episode
         end if
@@ -825,7 +859,7 @@ sub handleButtonClick()
         reqEp = 1
         reqSeason = m.currentSeason
         if item.isSeries then
-            prog = GetVODProgress(item.title)
+            prog = GetRetomada(item.title)
             if prog <> invalid and prog.episode <> invalid and prog.episode > 0 then
                 reqEp = prog.episode
                 if prog.season <> invalid and prog.season > 0 then reqSeason = prog.season

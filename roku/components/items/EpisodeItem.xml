@@ -20,6 +20,7 @@
 
     <!-- Badge do número do episódio sobre a miniatura -->
     <Rectangle translation="[0, 108]" width="280" height="32" color="#000000CC" />
+    <Rectangle id="marca" translation="[0, 108]" width="280" height="32" color="#FFD166" visible="false" />
     <Label id="epBadge" translation="[8, 114]" width="264" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="22" /></Label>
 
     <!-- Título do Episódio e Formato abaixo da miniatura -->
