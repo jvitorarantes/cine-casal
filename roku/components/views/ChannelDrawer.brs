@@ -42,8 +42,9 @@ sub atualizarSecoes()
     for i = 0 to m.arvore.getChildCount() - 1
         ordem.Push(m.arvore.getChild(i).title)
     end for
-    m.temFavoritos = LoadFavoriteChannels().Count() > 0
-    if m.temFavoritos then ordem.Unshift("Favoritos")
+    ' A aba Favoritos (só de canais) fica sempre no começo, mesmo vazia.
+    m.temFavoritos = true
+    ordem.Unshift("Favoritos")
     m.secoes = ordem
     if m.secao >= ordem.Count() then m.secao = 0
     desenharChips()
@@ -142,7 +143,14 @@ sub preencher()
     m.lista.content = conteudo
     m.contaGrupo.text = conteudo.getChildCount().ToStr()
     m.contaTotal.text = totalDeCanais().ToStr()
-    if conteudo.getChildCount() > 0 then mostrarInfo(conteudo.getChild(0))
+    if conteudo.getChildCount() > 0 then
+        mostrarInfo(conteudo.getChild(0))
+    else
+        m.infoCanal.text = "Nenhum canal favorito"
+        m.infoPrograma.text = "Em qualquer canal, aperte o botão Replay do controle para favoritar"
+        m.infoHora.text = ""
+        m.infoSeguir.text = ""
+    end if
 end sub
 
 function canalEm(i as Integer) as Dynamic
