@@ -875,6 +875,7 @@ sub onNumberTimerFired()
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
+    if press then m.channelDrawer.depura = "TELA recebeu: " + key + "  (painel aberto=" + m.channelDrawer.isOpen.ToStr() + ")"
     ' OK curto mostra a barra do canal; segurado, abre o menu.
     if key = "OK" and not press then
         if m.okSolto = true then

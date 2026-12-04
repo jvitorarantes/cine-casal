@@ -14,6 +14,7 @@ sub init()
     m.infoPrograma = m.top.findNode("infoPrograma")
     m.infoHora = m.top.findNode("infoHora")
     m.infoSeguir = m.top.findNode("infoSeguir")
+    m.depuraTexto = m.top.findNode("depuraTexto")
     m.tec = m.top.findNode("tecladoGrupo")
     m.tecTexto = m.top.findNode("tecladoTexto")
     construirTeclado()
@@ -300,8 +301,17 @@ sub onCanal()
     if c <> invalid then m.top.channelSelected = c
 end sub
 
+sub onDepura()
+    m.depuraTexto.text = m.top.depura
+end sub
+
+sub depurar(t as String)
+    m.depuraTexto.text = t
+end sub
+
 function onKeyEvent(key as String, press as Boolean) as Boolean
     if not press then return false
+    depurar("painel recebeu: " + key + "  |  area=" + m.area + "  secao=" + m.secao.ToStr() + "  busca=[" + m.busca + "]")
 
     if m.area = "teclado" then
         return teclaDoTeclado(key)
@@ -368,6 +378,7 @@ end function
 ' ----- Pesquisa de canais -----
 
 sub abrirBusca()
+    depurar("abrindo teclado")
     m.area = "teclado"
     m.top.tecladoAberto = true
     m.kr = 0
@@ -429,6 +440,7 @@ sub desenharTeclado()
     n = contarResultados()
     if n > 0 then m.teclas[39].rotulo.text = "VER " + n.ToStr()
     m.tecTexto.text = "Pesquisar: " + m.busca + "_"
+    depurar("teclado desenhado: tecla " + m.kr.ToStr() + "," + m.kc.ToStr() + "  visivel=" + m.tec.visible.ToStr() + "  lista=" + m.lista.visible.ToStr())
     ' Prévia ao lado: quantos canais combinam e os primeiros nomes.
     if m.busca = "" then
         m.infoCanal.text = "Pesquisar canais"
