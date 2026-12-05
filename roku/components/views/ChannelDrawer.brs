@@ -14,7 +14,6 @@ sub init()
     m.infoPrograma = m.top.findNode("infoPrograma")
     m.infoHora = m.top.findNode("infoHora")
     m.infoSeguir = m.top.findNode("infoSeguir")
-    m.depuraTexto = m.top.findNode("depuraTexto")
     m.listaBusca = m.top.findNode("listaBusca")
     m.buscaConta = m.top.findNode("buscaConta")
     m.infoFundo = m.top.findNode("infoFundo")
@@ -28,7 +27,6 @@ sub init()
     m.secoes = []
     m.secao = 1
     m.busca = ""
-    m.ultimaTecla = ""
     m.okPressVisto = false
     m.area = "lista"
     m.lista.observeField("itemSelected", "onCanal")
@@ -317,17 +315,7 @@ sub onCanal()
     if c <> invalid then m.top.channelSelected = c
 end sub
 
-sub onDepura()
-    m.depuraTexto.text = m.top.depura
-end sub
-
-sub depurar(t as String)
-    m.depuraTexto.text = t
-end sub
-
 function onKeyEvent(key as String, press as Boolean) as Boolean
-    m.ultimaTecla = key + " press=" + press.ToStr()
-    depurar("painel recebeu: " + m.ultimaTecla + "  |  area=" + m.area + "  secao=" + m.secao.ToStr() + "  busca=[" + m.busca + "]")
     if press then
         m.apertadas[key] = true
     else
@@ -385,18 +373,6 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
         c = canalEm(m.lista.itemFocused)
         if c <> invalid then m.top.menuRequested = c
         return true
-    else if key = "options" or key = "replay" then
-        ' * (ou Replay) favorita/desfavorita o canal em foco na hora.
-        c = canalEm(m.lista.itemFocused)
-        if c <> invalid then
-            ToggleFavoriteChannel(c.title)
-            foco = m.lista.itemFocused
-            atualizarSecoes()
-            preencher()
-            if foco > 0 then m.lista.jumpToItem = foco
-            m.top.favoritou = c.title
-        end if
-        return true
     else if key = "back" then
         m.top.isOpen = false
         return true
@@ -408,7 +384,6 @@ end function
 ' ----- Pesquisa de canais -----
 
 sub abrirBusca()
-    depurar("abrindo teclado")
     m.area = "teclado"
     m.top.tecladoAberto = true
     m.kr = 0
@@ -469,7 +444,6 @@ sub desenharTeclado()
     end for
     m.tecTexto.text = "Pesquisar: " + m.busca + "_"
     atualizarResultados()
-    depurar("teclado desenhado (" + m.ultimaTecla + "): tecla " + m.kr.ToStr() + "," + m.kc.ToStr())
 end sub
 
 ' Os canais que combinam aparecem ao lado a cada letra, prontos para assistir.
@@ -584,17 +558,6 @@ function teclaDosResultados(key as String) as Boolean
         m.area = "teclado"
         m.top.setFocus(true)
         desenharTeclado()
-        return true
-    else if key = "options" or key = "replay" then
-        i = m.listaBusca.itemFocused
-        if m.achados <> invalid and i >= 0 and i < m.achados.getChildCount() then
-            c = m.achados.getChild(i)
-            ToggleFavoriteChannel(c.title)
-            marcarFavoritos(m.achados)
-            m.listaBusca.content = m.achados
-            m.listaBusca.jumpToItem = i
-            m.top.favoritou = c.title
-        end if
         return true
     end if
     return false

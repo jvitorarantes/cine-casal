@@ -1,10 +1,12 @@
-# The Original TV para Roku (v4.2.15 — design 2.0)
+# The Original TV para Roku (v4.2.16 — design 2.0)
 
 Código-fonte do app Roku (BrightScript / SceneGraph). Para instalar: compacte o **conteúdo** desta pasta
 (`manifest`, `source`, `components`, `images`, `fonts` na raiz do zip) e envie pelo modo desenvolvedor da Roku.
 
 ```bash
 cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.2.4: o botão "Próximo episódio" não usa mais o símbolo ▲, que a fonte do Roku não tem e aparecia quebrado.
+
+Novidades da 4.2.16: removidos o favoritar pelo * no painel Canais (favoritar é por Direita > Favoritar, ou segurando OK no canal) e a faixa de diagnóstico.
 
 Novidades da 4.2.15: na lista do painel Canais, Direita abre a mesma tela do "segurar OK" (Favoritar, Trocar fonte, Guia...) para o canal em foco, sem precisar abrir o canal antes; o * continua favoritando direto.
 

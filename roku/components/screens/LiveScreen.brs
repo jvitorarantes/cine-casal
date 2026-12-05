@@ -16,7 +16,6 @@ sub init()
     m.channelDrawer.observeField("channelSelected", "onDrawerSelect")
     m.channelDrawer.observeField("isOpen", "onDrawerOpenChange")
     m.channelDrawer.observeField("tecladoAberto", "onDrawerTeclado")
-    m.channelDrawer.observeField("favoritou", "onDrawerFavoritou")
     m.channelDrawer.observeField("focusUpRequested", "onDrawerUp")
     m.channelDrawer.observeField("fontesRequested", "onDrawerFontes")
     m.painelFontes = m.top.findNode("painelFontes")
@@ -365,11 +364,6 @@ end sub
 
 sub onDrawerTeclado()
     m.liveVideo.visible = not m.channelDrawer.tecladoAberto
-end sub
-
-sub onDrawerFavoritou()
-    nome = m.channelDrawer.favoritou
-    if nome <> "" then showFavoriteToast(nome, IsChannelFavorite(nome))
 end sub
 
 sub onDrawerUp()
@@ -875,7 +869,6 @@ sub onNumberTimerFired()
 end sub
 
 function onKeyEvent(key as String, press as Boolean) as Boolean
-    if press then m.channelDrawer.depura = "TELA recebeu: " + key + "  (painel aberto=" + m.channelDrawer.isOpen.ToStr() + ")"
     ' OK curto mostra a barra do canal; segurado, abre o menu.
     if key = "OK" and not press then
         if m.okSolto = true then
