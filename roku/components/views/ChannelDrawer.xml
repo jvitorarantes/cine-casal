@@ -12,10 +12,6 @@
     <field id="atualizar" type="boolean" alwaysNotify="true" onChange="onAtualizar" />
     <!-- Enquanto digita a pesquisa, o vídeo é escondido (ele é desenhado por cima do painel). -->
     <field id="tecladoAberto" type="boolean" value="false" alwaysNotify="true" />
-    <!-- Nome do canal que acabou de ser favoritado/desfavoritado (a tela mostra o aviso). -->
-    <field id="favoritou" type="string" alwaysNotify="true" />
-    <!-- Diagnóstico: o que a tela recebeu por último. -->
-    <field id="depura" type="string" alwaysNotify="true" onChange="onDepura" />
   </interface>
 
   <children>
@@ -37,8 +33,7 @@
       <!-- Resultados da pesquisa, ao lado do teclado, já clicáveis -->
       <Label id="buscaConta" translation="[990, 270]" width="860" visible="false" color="#FF5C5C"><Font role="font" uri="pkg:/fonts/Roboto-Medium.ttf" size="34" /></Label>
       <MarkupList id="listaBusca" translation="[990, 330]" itemComponentName="CanalItem" itemSize="[810, 172]" itemSpacing="[0, 4]" numRows="4" drawFocusFeedback="false" vertFocusAnimationStyle="floatingFocus" visible="false" />
-      <Label id="depuraTexto" translation="[40, 1020]" width="1840" height="40" color="#FFD166"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="26" /></Label>
-      <Label translation="[60, 950]" width="820" wrap="true" numLines="2" text="OK assiste  ·  direita: favoritar e menu do canal  ·  esquerda: seções  ·  * favorita direto" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
+      <Label translation="[60, 950]" width="820" wrap="true" numLines="2" text="OK assiste  ·  direita: favoritar e menu do canal  ·  esquerda: seções" color="#AAB8AE"><Font role="font" uri="pkg:/fonts/Roboto-Regular.ttf" size="28" /></Label>
 
       <!-- Prévia: o vídeo fica por baixo, nesta janela -->
       <Poster id="infoFundo" translation="[944, 708]" width="880" height="290" uri="pkg:/images/p_chip.9.png" />
