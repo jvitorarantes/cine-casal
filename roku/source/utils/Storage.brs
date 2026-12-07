@@ -175,13 +175,26 @@ function UltimoTudo() as Object
 end function
 
 ' Grava onde a pessoa está (já ao começar o episódio e a cada 5 s). Terminou: apaga.
-sub UltimoGravar(titulo as String, temporada as Integer, episodio as Integer, tituloEp as String, posSeg as Integer, dur as Integer, serie as Boolean)
+sub UltimoGravar(titulo as String, temporada as Integer, episodio as Integer, tituloEp as String, posSeg as Integer, dur as Integer, serie as Boolean, extra = invalid as Dynamic)
     if titulo = "" then return
     tudo = UltimoTudo()
     if dur > 300 and posSeg >= Int(dur * 0.92) then
         if tudo[titulo] <> invalid then tudo.Delete(titulo)
     else
-        tudo[titulo] = { title: titulo, season: temporada, episode: episodio, episodeTitle: tituloEp, position: posSeg, duration: dur, isSeries: serie, updatedAt: CreateObject("roDateTime").AsSeconds() }
+        reg0 = { title: titulo, season: temporada, episode: episodio, episodeTitle: tituloEp, position: posSeg, duration: dur, isSeries: serie, updatedAt: CreateObject("roDateTime").AsSeconds() }
+        anterior = tudo[titulo]
+        if extra <> invalid then
+            if extra.episodeCount <> invalid then reg0.episodeCount = extra.episodeCount
+            if extra.seasonsInfo <> invalid then reg0.seasonsInfo = extra.seasonsInfo
+            if extra.poster <> invalid then reg0.poster = extra.poster
+            if extra.letter <> invalid then reg0.letter = extra.letter
+        end if
+        if anterior <> invalid then
+            if reg0.seasonsInfo = invalid and anterior.seasonsInfo <> invalid then reg0.seasonsInfo = anterior.seasonsInfo
+            if reg0.poster = invalid and anterior.poster <> invalid then reg0.poster = anterior.poster
+            if reg0.letter = invalid and anterior.letter <> invalid then reg0.letter = anterior.letter
+        end if
+        tudo[titulo] = reg0
     end if
     lista = []
     for each k in tudo
@@ -300,6 +313,10 @@ sub SaveVODProgress(title as String, posSec as Integer, durSec as Integer, seaso
     if serie = invalid then serie = (season > 0)
     letra = extra.letter
     if (letra = invalid or letra = "") and anterior <> invalid then letra = anterior.letter
+    contEp = extra.episodeCount
+    if (contEp = invalid or contEp = 0) and anterior <> invalid then contEp = anterior.episodeCount
+    infoTemp = extra.seasonsInfo
+    if infoTemp = invalid and anterior <> invalid then infoTemp = anterior.seasonsInfo
 
     all[title] = {
         poster: poster,
@@ -313,6 +330,8 @@ sub SaveVODProgress(title as String, posSec as Integer, durSec as Integer, seaso
         episode: episode,
         episodeTitle: epTitle,
         url: url,
+        episodeCount: contEp,
+        seasonsInfo: infoTemp,
         updatedAt: CreateObject("roDateTime").AsSeconds()
     }
 
@@ -438,16 +457,66 @@ function IsVODFavorite(title as String) as Boolean
     return false
 end function
 
+' "Continuar assistindo": o que está pela metade (progresso) e o último ponto de cada série,
+' do mais recente para o mais antigo. Por título vale o registro mais novo.
 function GetInProgressList() as Object
+    escolhidos = {}
     all = LoadAllProgress()
-    list = []
     for each key in all
         it = all[key]
-        if it <> invalid and it.percent <> invalid and it.percent > 2 and it.percent < 92 then
-            list.Push(it)
+        if it <> invalid and it.percent <> invalid and it.percent > 2 and it.percent < 92 and it.title <> invalid then
+            escolhidos[it.title] = it
         end if
     end for
-    return list
+    hist = invalid
+    ult = UltimoTudo()
+    for each k in ult
+        u = ult[k]
+        if u <> invalid and u.title <> invalid then
+            serie = (u.isSeries = true)
+            perc = 0
+            if u.duration <> invalid and u.duration > 0 and u.position <> invalid then perc = Int(u.position * 100 / u.duration)
+            vale = serie or (perc > 2 and perc < 92)
+            if vale then
+                atual = escolhidos[u.title]
+                ta = 0
+                if atual <> invalid and atual.updatedAt <> invalid then ta = atual.updatedAt
+                tu = 0
+                if u.updatedAt <> invalid then tu = u.updatedAt
+                if atual = invalid or tu > ta then
+                    e = { title: u.title, isSeries: serie, season: u.season, episode: u.episode, episodeTitle: u.episodeTitle, position: u.position, duration: u.duration, percent: perc, updatedAt: tu, episodeCount: u.episodeCount, seasonsInfo: u.seasonsInfo, letter: u.letter, poster: u.poster, url: "" }
+                    if e.poster = invalid and atual <> invalid then e.poster = atual.poster
+                    if e.letter = invalid and atual <> invalid then e.letter = atual.letter
+                    if e.poster = invalid or e.poster = "" then
+                        if hist = invalid then hist = LoadHistory()
+                        for each h in hist
+                            if h.title = u.title and h.poster <> invalid and h.poster <> "" then
+                                e.poster = h.poster
+                                if e.letter = invalid then e.letter = h.letter
+                                exit for
+                            end if
+                        end for
+                    end if
+                    if e.poster = invalid then e.poster = ""
+                    if e.letter = invalid then e.letter = ""
+                    escolhidos[u.title] = e
+                end if
+            end if
+        end if
+    end for
+    ordem = []
+    for each t in escolhidos
+        x = escolhidos[t]
+        quando = 0
+        if x.updatedAt <> invalid then quando = x.updatedAt
+        ordem.Push({ t: quando, e: x })
+    end for
+    ordem.SortBy("t", "r")
+    lista = []
+    for each o in ordem
+        lista.Push(o.e)
+    end for
+    return lista
 end function
 
 sub RemoveInProgress(title as String)
@@ -662,7 +731,16 @@ end function
 
 ' ----- Histórico (últimos assistidos: canais e filmes/séries) -----
 
+function ArquivoHistorico() as String
+    return ArquivoDaChave("historico_" + ChavePerfil("x"))
+end function
+
 function LoadHistory() as Object
+    texto = ReadAsciiFile(ArquivoHistorico())
+    if texto <> invalid and texto <> "" then
+        parsed = ParseJson(texto)
+        if parsed <> invalid then return parsed
+    end if
     reg = GetRegistry()
     raw = reg.Read(ChavePerfil("historico"))
     if raw <> "" then
@@ -697,6 +775,7 @@ sub AddHistory(kind as String, item as Object)
     for each h in lista
         if not (h.kind = kind and h.title = nome) and novo.Count() < 30 then novo.Push(h)
     end for
+    WriteAsciiFile(ArquivoHistorico(), FormatJson(novo))
     reg = GetRegistry()
     tentativas = 0
     while tentativas < 10

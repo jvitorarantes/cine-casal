@@ -52,7 +52,8 @@ sub init()
     m.videoPlayer.observeField("state", "onVideoState")
     m.videoPlayer.observeField("position", "onVideoPosition")
     m.videoPlayer.observeField("duration", "onVideoDuration")
-    m.progressTimer.observeField("fire", "saveCurrentProgress")
+    m.progressTimer.observeField("fire", "onProgressTimer")
+    m.tickSalva = 0
 
     m.playerOsd.observeField("playPauseRequested", "onOsdPlayPause")
     m.playerOsd.observeField("seekRequested", "onOsdSeek")
@@ -108,6 +109,7 @@ sub onPlayItemChange()
     m.autoSubtitleApplied = false
     m.resumePos = 0
     m.saltoRetomada = false
+    m.primeiroSalvo = false
     if item.resumePos <> invalid then m.resumePos = Int(Val(item.resumePos.ToStr()))
     if item.extraSubtitles <> invalid and Type(item.extraSubtitles) = "roArray" then
         m.addonSubtitles = item.extraSubtitles
@@ -540,6 +542,11 @@ sub onVideoState()
     if m.encerrado = true or m.trocandoStream = true or m.videoPlayer = invalid then return
     state = m.videoPlayer.state
     if state = "playing" then
+        ' Grava já ao começar: se sair do app logo em seguida, o último assistido não se perde.
+        if m.primeiroSalvo <> true then
+            m.primeiroSalvo = true
+            saveCurrentProgress()
+        end if
         ' Reforço: se o Roku ignorou o ponto de partida, pula para o segundo exato.
         if m.resumePos > 0 and m.saltoRetomada <> true then
             m.saltoRetomada = true
@@ -591,10 +598,9 @@ sub onVideoState()
             autoNext = true
             if prefs <> invalid and prefs.proximoAutomatico = false then autoNext = false
 
+            ' Próximo episódio; acabou a temporada, vai para a primeira da próxima.
             hasNextEp = true
-            if item <> invalid and item.episodeCount <> invalid and item.episodeCount > 0 and item.episode <> invalid then
-                if item.episode >= item.episodeCount then hasNextEp = false
-            end if
+            if item <> invalid and item.isSeries = true then hasNextEp = (alvoEpisodio(item, 1) <> invalid)
 
             if autoNext and hasNextEp and item <> invalid and item.isSeries and item.episode <> invalid then
                 irParaEpisodio(1)
@@ -707,19 +713,25 @@ sub irParaEpisodio(delta as Integer)
     if item = invalid or item.isSeries <> true then return
     ' Série aberta por outro caminho (sem número de episódio): conta como o episódio 1.
     if item.episode = invalid or item.episode < 1 then item.episode = 1
-    novo = item.episode + delta
-    if novo < 1 then
-        mostrarDica("Este é o primeiro episódio")
-        return
-    end if
-    if item.episodeCount <> invalid and item.episodeCount > 0 and novo > item.episodeCount then
-        if delta > 0 and m.videoPlayer.state = "finished" then m.top.exitRequested = true else mostrarDica("Este é o último episódio")
+    alvo = alvoEpisodio(item, delta)
+    if alvo = invalid then
+        if delta < 0 then
+            mostrarDica("Este é o primeiro episódio")
+        else if m.videoPlayer.state = "finished" then
+            m.top.exitRequested = true
+        else
+            mostrarDica("Este é o último episódio")
+        end if
         return
     end if
     saveCurrentProgress()
-    item.episode = novo
+    trocouTemporada = true
+    if item.season <> invalid and Int(Val(item.season.ToStr())) = alvo.season then trocouTemporada = false
+    item.season = alvo.season
+    item.episode = alvo.episode
+    item.episodeCount = alvo.count
     item.resumePos = 0
-    item.episodeTitle = "Episódio " + novo.ToStr()
+    item.episodeTitle = "Episódio " + alvo.episode.ToStr()
     item.url = ""
     item.directStream = invalid
     item.fallbackStreams = invalid
@@ -729,15 +741,79 @@ sub irParaEpisodio(delta as Integer)
     m.seekTimer.control = "stop"
     m.playerOsd.seekHint = ""
     m.top.playItem = item
+    ' Já registra o novo episódio (antes mesmo de ele tocar), para não sumir se sair do app agora.
+    UltimoGravar(item.title, alvo.season, alvo.episode, item.episodeTitle, 0, 0, true, { episodeCount: alvo.count, seasonsInfo: item.seasonsInfo, poster: item.poster, letter: item.letter })
     onPlayItemChange()
-    mostrarDica("Episódio " + novo.ToStr() + " de " + item.title)
+    if trocouTemporada then
+        mostrarDica("Temporada " + alvo.season.ToStr() + " · Episódio " + alvo.episode.ToStr() + " de " + item.title)
+    else
+        mostrarDica("Episódio " + alvo.episode.ToStr() + " de " + item.title)
+    end if
 end sub
+
+' Quantos episódios tem a temporada (0 = não se sabe), pela lista de temporadas do item.
+function contagemTemporada(item as Object, temporada as Integer) as Integer
+    info = item.seasonsInfo
+    if info = invalid then return 0
+    for each t in info
+        if t.n = temporada then return Int(Val(t.c.ToStr()))
+    end for
+    return 0
+end function
+
+' Para onde ir a partir do episódio atual (delta = 1 próximo, -1 anterior). No fim da
+' temporada, o próximo é o episódio 1 da temporada seguinte; sem destino devolve invalid.
+function alvoEpisodio(item as Object, delta as Integer) as Dynamic
+    s = 1
+    e = 1
+    if item.season <> invalid then s = Int(Val(item.season.ToStr()))
+    if s < 1 then s = 1
+    if item.episode <> invalid then e = Int(Val(item.episode.ToStr()))
+    if e < 1 then e = 1
+    cont = contagemTemporada(item, s)
+    if item.episodeCount <> invalid and item.episodeCount > 0 then cont = item.episodeCount
+    novo = e + delta
+    if novo >= 1 then
+        if cont = 0 or novo <= cont then return { season: s, episode: novo, count: cont }
+    end if
+    info = item.seasonsInfo
+    if info = invalid then return invalid
+    melhor = invalid
+    for each t in info
+        if delta > 0 then
+            if t.n > s then
+                if melhor = invalid then
+                    melhor = t
+                else if t.n < melhor.n then
+                    melhor = t
+                end if
+            end if
+        else
+            if t.n < s and t.c > 0 then
+                if melhor = invalid then
+                    melhor = t
+                else if t.n > melhor.n then
+                    melhor = t
+                end if
+            end if
+        end if
+    end for
+    if melhor = invalid then return invalid
+    if delta > 0 then return { season: melhor.n, episode: 1, count: melhor.c }
+    return { season: melhor.n, episode: melhor.c, count: melhor.c }
+end function
 
 sub onOsdSkipIntro()
     irParaEpisodio(1)
 end sub
 
-sub saveCurrentProgress()
+sub onProgressTimer()
+    m.tickSalva = m.tickSalva + 1
+    saveCurrentProgress(m.tickSalva mod 3 = 0)
+end sub
+
+' O ponto atual é gravado a cada 2 s (arquivo pequeno); o progresso completo, a cada 6 s e ao sair.
+sub saveCurrentProgress(completo = true as Boolean)
     if m.top.playItem = invalid then return
     item = m.top.playItem
     currentPos = Int(m.videoPlayer.position)
@@ -753,10 +829,10 @@ sub saveCurrentProgress()
     ' Não sobrescreve com 0 s antes de o vídeo andar (senão apagaria onde parou).
     if currentPos > 0 or m.resumePos = 0 then
         ehSerie = (item.isSeries = true)
-        UltimoGravar(item.title, season, episode, epTitle, currentPos, dur, ehSerie)
+        UltimoGravar(item.title, season, episode, epTitle, currentPos, dur, ehSerie, { episodeCount: item.episodeCount, seasonsInfo: item.seasonsInfo, poster: item.poster, letter: item.letter })
     end if
-    if dur > 60 then
-        SaveVODProgress(item.title, currentPos, dur, season, episode, epTitle, url, { poster: item.poster, isSeries: item.isSeries, letter: item.letter })
+    if completo and dur > 60 then
+        SaveVODProgress(item.title, currentPos, dur, season, episode, epTitle, url, { poster: item.poster, isSeries: item.isSeries, letter: item.letter, episodeCount: item.episodeCount, seasonsInfo: item.seasonsInfo })
     end if
 end sub
 
