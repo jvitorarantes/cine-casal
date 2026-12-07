@@ -684,6 +684,8 @@ sub retomarProgresso(p as Object)
     if p.letter <> invalid then letra = p.letter
     titEp = ""
     if p.episodeTitle <> invalid then titEp = p.episodeTitle
+    contEp = 0
+    if p.episodeCount <> invalid then contEp = p.episodeCount
     req = {
         title: p.title,
         letter: letra,
@@ -699,7 +701,8 @@ sub retomarProgresso(p as Object)
         imdbId: "",
         rawId: "",
         rawVideoId: "",
-        episodeCount: 0
+        episodeCount: contEp,
+        seasonsInfo: p.seasonsInfo
     }
     AddHistory("vod", req)
     switchScreen("player", req)

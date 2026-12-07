@@ -584,9 +584,26 @@ function buildPlayRequestBase(seasonNum as Integer, epNum as Integer, epTitle as
         imdbId: m.resolvedImdbId,
         rawId: m.resolvedRawId,
         rawVideoId: rawVideoId,
-        episodeCount: epCount
+        episodeCount: epCount,
+        seasonsInfo: infoTemporadas()
     }
     return req
+end function
+
+' Temporadas da série (número e quantidade de episódios), para o player saber passar para a próxima.
+function infoTemporadas() as Object
+    info = []
+    if m.seasonsData <> invalid then
+        for each t in m.seasonsData
+            if t <> invalid and t.seasonNumber <> invalid then
+                n = Int(Val(t.seasonNumber.ToStr()))
+                c = 0
+                if t.episodeCount <> invalid then c = Int(Val(t.episodeCount.ToStr()))
+                if n > 0 then info.Push({ n: n, c: c })
+            end if
+        end for
+    end if
+    return info
 end function
 
 sub onEpisodeSelected()

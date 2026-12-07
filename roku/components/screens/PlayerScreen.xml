@@ -40,7 +40,7 @@
     <PlayerOSD id="playerOsd" />
 
     <!-- Timer de salvamento de progresso a cada 5 segundos -->
-    <Timer id="progressTimer" duration="5.0" repeat="true" />
+    <Timer id="progressTimer" duration="2.0" repeat="true" />
     <PainelLateral id="painelOpcoes" />
   </children>
 

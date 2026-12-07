@@ -122,7 +122,7 @@ function rotuloEpisodio(h as Object) as String
     sea = 0
     ep = 0
     posSeg = 0
-    p = GetVODProgress(h.title)
+    p = GetRetomada(h.title)
     if p <> invalid and p.season <> invalid and p.season > 0 then
         sea = p.season
         ep = p.episode
