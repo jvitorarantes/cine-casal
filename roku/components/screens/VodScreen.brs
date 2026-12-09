@@ -148,6 +148,22 @@ function textoTitulos(n as Integer) as String
     return n.ToStr() + " títulos"
 end function
 
+' Tira títulos repetidos (mesmo nome), mantendo a primeira ocorrência.
+function semRepetidos(lista as Object) as Object
+    vistos = {}
+    out = []
+    for each it in lista
+        t = it.title
+        if t = invalid then t = ""
+        k = LCase(t.Trim())
+        if k = "" or not vistos.DoesExist(k) then
+            vistos[k] = true
+            out.Push(it)
+        end if
+    end for
+    return out
+end function
+
 sub fileira(raiz as Object, titulo as String, itens as Object, de as Integer, ate as Integer, ranquear = false as Boolean)
     if ate >= itens.Count() then ate = itens.Count() - 1
     if de > ate then return
@@ -278,7 +294,7 @@ sub montar()
         fileira(raiz, "Continuar assistindo", cont, 0, cont.Count() - 1)
     end if
 
-    fileira(raiz, "Top 10 · Em alta", g, 0, 9, true)
+    fileira(raiz, "Top 10 · Em alta", semRepetidos(g), 0, 9, true)
 
     ' Fileiras por gênero (Terror, Romance, Comédia...), como num streaming.
     gen = m.fileirasGenero[m.chaves[m.currentCategoryIdx]]
@@ -288,7 +304,7 @@ sub montar()
             linhaG = raiz.CreateChild("ContentNode")
             linhaG.title = "Top 10 · " + gr.title
             n = 0
-            for each it in gr.items
+            for each it in semRepetidos(gr.items)
                 n = n + 1
                 if n > 10 then exit for
                 noG = linhaG.CreateChild("ContentNode")
