@@ -45,7 +45,10 @@
     return e;
   }
   const aviso = (t) => h('div', { class: 'aviso', text: t });
-  const esc = (s) => s;
+  async function diag(url) {
+    try { const r = await fetch(url); return url + '\n→ resposta HTTP ' + r.status; }
+    catch (e) { return url + '\n→ não abriu (rede ou bloqueio do site)'; }
+  }
 
   function montarAbas() {
     abas.replaceChildren(...ABAS.map(([k, t]) => h('button', { class: k === atual ? 'on' : '', text: t, onclick: () => ir(k) })));
@@ -68,7 +71,12 @@
     tela.replaceChildren(aviso('Carregando canais…'));
     const todos = await D.loadChannels();
     if (g !== geracao) return;
-    if (!todos.length) { tela.replaceChildren(aviso('Não foi possível carregar os canais.\nVerifique a internet e tente de novo.')); return; }
+    if (!todos.length) {
+      const a = aviso('Não foi possível carregar os canais.\nVerifique a internet e tente de novo.');
+      tela.replaceChildren(a);
+      a.textContent += '\n\n' + await diag(D.CANAIS + 'catalogo.txt');
+      return;
+    }
     const nomes = ['Todos', 'Favoritos', ...new Set(todos.map((c) => c.category))];
     const lista = h('div', { class: 'canais' });
     const chips = h('div', { class: 'chips' });
@@ -120,7 +128,12 @@
       const top = r.title === 'Em alta';
       out.push(fileira(top ? 'Top 10 · Em alta' : r.title, top ? itens.slice(0, 10) : itens, top));
     }
-    if (!out.length) { tela.replaceChildren(aviso('Não foi possível carregar o catálogo.\nVerifique a internet e tente de novo.')); return; }
+    if (!out.length) {
+      const a = aviso('Não foi possível carregar o catálogo.\nVerifique a internet e tente de novo.');
+      tela.replaceChildren(a);
+      a.textContent += '\n\n' + await diag(D.FILMES + 'roku/filtros-' + cat + '.txt');
+      return;
+    }
     tela.replaceChildren(...out);
   }
 
