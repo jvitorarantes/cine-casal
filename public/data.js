@@ -53,11 +53,18 @@
       }
     }
   }
+  // O fenixplay (xtream2) é majoritariamente em espanhol no catálogo de filmes/séries (só os canais têm Brasil de verdade);
+  // por pedido do usuário pra priorizar português do Brasil, usamos só os canais dele, não os filmes/séries.
   async function carregarXtream() {
     if (xtreamCache !== null) return xtreamCache;
-    const textos = await Promise.all(XTREAM_LISTAS.map((u) => get(u)));
     const canais = [], filmes = [], seriesMap = new Map();
-    for (const t of textos) if (t) parseXtreamEm(t, canais, filmes, seriesMap);
+    for (let i = 0; i < XTREAM_LISTAS.length; i++) {
+      const t = await get(XTREAM_LISTAS[i]);
+      if (!t) continue;
+      const soCanais = XTREAM_LISTAS[i].includes('xtream2');
+      const f2 = [], s2 = new Map();
+      parseXtreamEm(t, canais, soCanais ? f2 : filmes, soCanais ? s2 : seriesMap);
+    }
     xtreamCache = { canais, filmes, series: [...seriesMap.values()] };
     return xtreamCache;
   }
@@ -65,7 +72,8 @@
   // Lista de filmes e séries em M3U (VOD): a nossa por padrão; quem quiser pode trocar em localStorage ('oc_vodm3u').
   const VOD_M3U_PADRAO = '/listas/vod.m3u';
   const VOD_M3U_EXTRA = '/listas/vod2.m3u';   // segunda lista de filmes, somada à primeira
-  const VOD_M3U_EXTRA2 = '/listas/vod3.m3u';  // terceira lista (desenhos/infantil), somada também
+  // terceira lista (desenhos infantis) NÃO entra no catálogo: é dublada em espanhol, e o pedido foi priorizar português do Brasil.
+  const VOD_M3U_EXTRA2 = null;
   const urlVodM3u = () => { try { return localStorage.getItem('oc_vodm3u') || VOD_M3U_PADRAO; } catch (e) { return VOD_M3U_PADRAO; } };
   const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
   const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
@@ -275,7 +283,7 @@
     return { generos, itens };
   }
 
-  const porPop = (a, b) => (b.pop - a.pop) || (b.rating - a.rating);
+  const porPop = (a, b) => (b.pop - a.pop) || (b.rating - a.rating) || (b.yearInt - a.yearInt);
   const porNota = (a, b) => (b.rating - a.rating) || (b.pop - a.pop);
   const topo = (l, c, n) => [...l].sort(c).slice(0, n);
   const fileirasCache = {};
@@ -452,7 +460,8 @@
   }
   async function carregarVodM3u() {
     if (vodM3uCache !== null) return vodM3uCache;
-    const textos = await Promise.all([get(urlVodM3u()), get(VOD_M3U_EXTRA), get(VOD_M3U_EXTRA2)]);
+    const fontes = [urlVodM3u(), VOD_M3U_EXTRA, VOD_M3U_EXTRA2].filter(Boolean);
+    const textos = await Promise.all(fontes.map((u) => get(u)));
     const filmes = [], seriesOut = [];
     const vistoFilme = new Set();
     // Numa página https, vídeo http é bloqueado pelo navegador (conteúdo misto). Sem essa fonte pra tentar de verdade,
