@@ -4,6 +4,9 @@
 (function () {
   const CANAIS = 'https://mix-canais.pages.dev/';
   const FILMES = 'https://mix-filmes.pages.dev/';
+  // Lista de canais em M3U: a nossa (hospedada aqui) por padrão; quem quiser pode trocar em localStorage ('oc_m3u').
+  const M3U_PADRAO = '/listas/canais.m3u';
+  const urlM3u = () => { try { return localStorage.getItem('oc_m3u') || M3U_PADRAO; } catch (e) { return M3U_PADRAO; } };
   const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
   const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
 
@@ -91,9 +94,8 @@
     if (c.sources.length) out.push(c);
   }
 
-  async function loadChannels() {
-    if (canais && canais.length) return canais;
-    const text = await get(CANAIS + 'catalogo.txt');
+  // Formato antigo (catalogo.txt): "canal:", "categoria:", "logo:", "fonte:", "referer:", "agente:"
+  function lerCatalogoTxt(text) {
     const out = [];
     let cur = null, src = null;
     for (const raw of text.split('\n')) {
@@ -115,8 +117,43 @@
       }
     }
     if (cur) fecharCanal(cur, out);
-    canais = out;
     return out;
+  }
+
+  // Lista .m3u (#EXTM3U / #EXTINF): tvg-name ou o nome após a vírgula, group-title como categoria, tvg-logo como logo.
+  function lerM3u(text) {
+    const out = [];
+    const linhas = text.split('\n');
+    let info = null;
+    for (let raw of linhas) {
+      const line = raw.trim();
+      if (!line) continue;
+      if (line.startsWith('#EXTINF')) {
+        const nomeAttr = /tvg-name="([^"]*)"/i.exec(line);
+        const grupo = /group-title="([^"]*)"/i.exec(line);
+        const logo = /tvg-logo="([^"]*)"/i.exec(line);
+        const virgula = line.lastIndexOf(',');
+        const nomeTexto = virgula >= 0 ? line.slice(virgula + 1).trim() : '';
+        info = { name: (nomeAttr && nomeAttr[1].trim()) || nomeTexto || 'Canal', category: (grupo && grupo[1].trim()) || 'Variedades', logo: (logo && logo[1].trim()) || '' };
+      } else if (!line.startsWith('#') && info) {
+        const cur = { name: info.name, category: info.category, logo: info.logo, sources: [{ url: line }] };
+        fecharCanal(cur, out);
+        info = null;
+      }
+    }
+    return out;
+  }
+
+  async function loadChannels() {
+    if (canais && canais.length) return canais;
+    const m3u = await get(urlM3u());
+    if (m3u && /^\uFEFF?#EXTM3U/i.test(m3u.trim())) {
+      canais = lerM3u(m3u);
+      if (canais.length) return canais;
+    }
+    const text = await get(CANAIS + 'catalogo.txt');
+    canais = lerCatalogoTxt(text);
+    return canais;
   }
 
   // ---------------------------------------------------------------- Acervo
@@ -422,8 +459,14 @@
     return deBloco(bloco || (await blocoSerie(v)), season, episode, prefTag);
   }
 
+  function urlM3uAtual() { return urlM3u(); }
+  function setUrlM3u(u) {
+    try { if (u && u.trim()) localStorage.setItem('oc_m3u', u.trim()); else localStorage.removeItem('oc_m3u'); } catch (e) { /* sem armazenamento */ }
+  }
+
   window.TVData = {
     CATS, CAT_NOMES, isHttps, loadChannels, loadIndex, loadFiltros, rows, filtrar, buscar, normalizar,
     blocoSerie, episodios, resolverFilme, resolverEpisodio, limparCache, get, FILMES, CANAIS, paraWeb,
+    urlM3uAtual, setUrlM3u, M3U_PADRAO,
   };
 })();

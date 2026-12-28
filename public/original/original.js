@@ -4,7 +4,7 @@
   const $ = (s) => document.querySelector(s);
   const tela = $('#tela'), abas = $('#abas');
   const CATS = D.CATS, NOMES = D.CAT_NOMES;
-  const ABAS = [['canais', 'Ao vivo']].concat(CATS.map((c) => [c, NOMES[c]])).concat([['buscar', 'Buscar']]);
+  const ABAS = [['canais', 'Ao vivo']].concat(CATS.map((c) => [c, NOMES[c]])).concat([['buscar', 'Buscar'], ['ajustes', 'Ajustes']]);
   let atual = '', geracao = 0;
 
   // ---------------------------------------------------------------- armazenamento
@@ -61,7 +61,27 @@
     window.scrollTo(0, 0);
     if (qual === 'canais') telaCanais();
     else if (qual === 'buscar') telaBusca();
+    else if (qual === 'ajustes') telaAjustes();
     else telaCatalogo(qual);
+  }
+
+  function telaAjustes() {
+    const campo = h('input', { type: 'text', value: D.urlM3uAtual() });
+    const info = aviso('Endereço da lista de canais (.m3u).\nDeixe em branco para usar a lista padrão.');
+    info.style.padding = '8px 14px';
+    const salvar = h('button', { class: 'chip on', text: 'Salvar e recarregar', onclick: () => {
+      D.setUrlM3u(campo.value);
+      D.limparCache();
+      ir('ajustes');
+    } });
+    const limpar = h('button', { class: 'chip', text: 'Limpar cache das listas', onclick: async () => { await D.limparCache(); desenharCache(); } });
+    const cacheMsg = h('div', { class: 'sub', style: 'padding:0 14px 12px' });
+    function desenharCache() { cacheMsg.textContent = 'Cache limpo.'; }
+    tela.replaceChildren(
+      h('div', { style: 'padding:14px' },
+        h('h2', { text: 'Lista de canais' }),
+        campo, h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, salvar, limpar), cacheMsg),
+      info);
   }
 
   // ---------------------------------------------------------------- Ao vivo
