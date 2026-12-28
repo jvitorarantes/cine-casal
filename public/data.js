@@ -6,10 +6,12 @@
   const FILMES = 'https://mix-filmes.pages.dev/';
   // Lista de canais em M3U: a nossa (hospedada aqui) por padrão; quem quiser pode trocar em localStorage ('oc_m3u').
   const M3U_PADRAO = '/listas/canais.m3u';
+  const CANAIS_M3U_EXTRA = '/listas/brazil.m3u';   // segunda lista de canais, somada à primeira
   const urlM3u = () => { try { return localStorage.getItem('oc_m3u') || M3U_PADRAO; } catch (e) { return M3U_PADRAO; } };
   // Lista de filmes e séries em M3U (VOD): a nossa por padrão; quem quiser pode trocar em localStorage ('oc_vodm3u').
   const VOD_M3U_PADRAO = '/listas/vod.m3u';
   const VOD_M3U_EXTRA = '/listas/vod2.m3u';   // segunda lista de filmes, somada à primeira
+  const VOD_M3U_EXTRA2 = '/listas/vod3.m3u';  // terceira lista (desenhos/infantil), somada também
   const urlVodM3u = () => { try { return localStorage.getItem('oc_vodm3u') || VOD_M3U_PADRAO; } catch (e) { return VOD_M3U_PADRAO; } };
   const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
   const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
@@ -150,13 +152,20 @@
 
   async function loadChannels() {
     if (canais && canais.length) return canais;
-    const m3u = await get(urlM3u());
-    if (m3u && /^\uFEFF?#EXTM3U/i.test(m3u.trim())) {
-      canais = lerM3u(m3u);
-      if (canais.length) return canais;
+    const [m3u, extra] = await Promise.all([get(urlM3u()), get(CANAIS_M3U_EXTRA)]);
+    let lista = [];
+    if (m3u && /^\uFEFF?#EXTM3U/i.test(m3u.trim())) lista = lerM3u(m3u);
+    if (!lista.length) lista = lerCatalogoTxt(await get(CANAIS + 'catalogo.txt'));
+    if (extra && /^\uFEFF?#EXTM3U/i.test(extra.trim())) {
+      const porNome = new Map(lista.map((c) => [normalizar(c.name), c]));
+      for (const c of lerM3u(extra)) {
+        const key = normalizar(c.name);
+        const ex = porNome.get(key);
+        if (ex) { for (const s of c.sources) if (!ex.sources.some((x) => x.url === s.url)) ex.sources.push(s); }
+        else { lista.push(c); porNome.set(key, c); }
+      }
     }
-    const text = await get(CANAIS + 'catalogo.txt');
-    canais = lerCatalogoTxt(text);
+    canais = lista;
     return canais;
   }
 
@@ -325,6 +334,10 @@
     if (m) return { season: parseInt(m[1], 10) || 1, episode: parseInt(m[2], 10) || 0 };
     m = /EP\s*0*(\d+)/i.exec(raw);
     if (m) return { season: 1, episode: parseInt(m[1], 10) || 0 };
+    m = /T\s*0*(\d+)\s+E\s*0*(\d+)\b/i.exec(raw);
+    if (m) return { season: parseInt(m[1], 10) || 1, episode: parseInt(m[2], 10) || 0 };
+    m = /-\s*E\s*0*(\d+)\b/i.exec(raw);
+    if (m) return { season: 1, episode: parseInt(m[1], 10) || 0 };
     return null;
   }
   function parseVodM3u(text) {
@@ -345,20 +358,21 @@
         };
       } else if (!line.startsWith('#') && info) {
         const url = line.trim();
-        const ehSerie = info.group === 'Seriado' && !!info.sub && /T\s*0*\d+\s*\|\s*EP\s*0*\d+|EP\s*0*\d+/i.test(info.titulo);
-        if (ehSerie) {
-          const se = parseSerieEpisodio(info.titulo);
-          if (se && se.episode > 0) {
-            const key = normalizar(info.sub);
-            let s = seriesMap.get(key);
-            if (!s) { s = { title: info.sub, poster: info.logo, temporadas: {} }; seriesMap.set(key, s); }
-            if (!s.poster && info.logo) s.poster = info.logo;
-            if (!s.temporadas[se.season]) s.temporadas[se.season] = {};
-            s.temporadas[se.season][se.episode] = url;
-          }
-        } else if (info.titulo) {
+        let serieNome = '';
+        if (info.group === 'Seriado' && info.sub) serieNome = info.sub;
+        else if (info.group && !/^(filmes?|seriado|infantil)$/i.test(info.group)) serieNome = info.group;
+        const se = serieNome ? parseSerieEpisodio(info.titulo) : null;
+        if (serieNome && se && se.episode > 0) {
+          const key = normalizar(serieNome);
+          let s = seriesMap.get(key);
+          if (!s) { s = { title: serieNome, poster: info.logo, temporadas: {} }; seriesMap.set(key, s); }
+          if (!s.poster && info.logo) s.poster = info.logo;
+          if (!s.temporadas[se.season]) s.temporadas[se.season] = {};
+          s.temporadas[se.season][se.episode] = url;
+        } else if (info.group !== 'Seriado' && info.titulo) {
           // Filme, em qualquer lista: título com "(Ano)" ou "- Ano" no final; gênero vem de pltv-subgroup ou group-title,
           // exceto quando esse campo só repete "Filmes"/"Seriado" (não é um gênero de verdade).
+          // (Entradas com group-title "Seriado" cujo episódio não deu para reconhecer são descartadas, não viram "filme".)
           const limpo = info.titulo.replace(/\[\/?[A-Za-z]+[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
           if (limpo && limpo.length > 1) {
             let m = /\((\d{4})\)\s*$/.exec(limpo);
@@ -382,7 +396,7 @@
   }
   async function carregarVodM3u() {
     if (vodM3uCache !== null) return vodM3uCache;
-    const textos = await Promise.all([get(urlVodM3u()), get(VOD_M3U_EXTRA)]);
+    const textos = await Promise.all([get(urlVodM3u()), get(VOD_M3U_EXTRA), get(VOD_M3U_EXTRA2)]);
     const filmes = [], seriesOut = [];
     const vistoFilme = new Set();
     for (const t of textos) {
