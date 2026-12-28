@@ -7,6 +7,59 @@
   // Lista de canais em M3U: a nossa (hospedada aqui) por padrão; quem quiser pode trocar em localStorage ('oc_m3u').
   const M3U_PADRAO = '/listas/canais.m3u';
   const CANAIS_M3U_EXTRA = '/listas/brazil.m3u';   // segunda lista de canais, somada à primeira
+  // Listas no formato Xtream (a URL diz o tipo: /live/, /movie/ ou /series/), com canais e VOD misturados.
+  const XTREAM_LISTAS = ['/listas/xtream1.m3u', '/listas/xtream2.m3u'];
+  let xtreamCache = null;
+  function parseXtreamEm(text, canais, filmes, seriesMap) {
+    let info = null;
+    for (const raw of text.split('\n')) {
+      const line = raw.replace(/\r$/, '');
+      if (!line.trim()) continue;
+      if (line.startsWith('#EXTINF')) {
+        const logoM = /tvg-logo="([^"]*)"/i.exec(line);
+        const groupM = /group-title="([^"]*)"/i.exec(line);
+        const virgula = line.lastIndexOf(',');
+        info = {
+          logo: (logoM && logoM[1].trim()) || '', group: (groupM && groupM[1].trim()) || '',
+          titulo: virgula >= 0 ? line.slice(virgula + 1).trim() : '',
+        };
+      } else if (!line.startsWith('#') && info) {
+        const url = line.trim();
+        if (/\/live\//i.test(url)) {
+          if (info.titulo) canais.push({ name: info.titulo, category: info.group || 'Variedades', logo: info.logo, sources: [{ url }] });
+        } else if (/\/series\//i.test(url) && info.titulo) {
+          const m = /S\s*0*(\d+)\s*E\s*0*(\d+)\s*$/i.exec(info.titulo);
+          if (m) {
+            const base = info.titulo.slice(0, m.index).trim().replace(/[-–:]\s*$/, '');
+            const season = parseInt(m[1], 10) || 1, ep = parseInt(m[2], 10) || 0;
+            if (base && ep > 0) {
+              const key = normalizar(base);
+              let s = seriesMap.get(key);
+              if (!s) { s = { title: base, poster: info.logo, temporadas: {} }; seriesMap.set(key, s); }
+              if (!s.poster && info.logo) s.poster = info.logo;
+              if (!s.temporadas[season]) s.temporadas[season] = {};
+              s.temporadas[season][ep] = url;
+            }
+          }
+        } else if (/\/movie\//i.test(url) && info.titulo) {
+          const limpo = info.titulo.trim();
+          const yM = /\((\d{4})\)\s*$/.exec(limpo);
+          const yearInt = yM ? parseInt(yM[1], 10) : 0;
+          const title = yM ? limpo.slice(0, yM.index).trim() : limpo;
+          if (title) filmes.push({ title, year: yearInt ? String(yearInt) : '', yearInt, poster: info.logo, genre: info.group || '', url });
+        }
+        info = null;
+      }
+    }
+  }
+  async function carregarXtream() {
+    if (xtreamCache !== null) return xtreamCache;
+    const textos = await Promise.all(XTREAM_LISTAS.map((u) => get(u)));
+    const canais = [], filmes = [], seriesMap = new Map();
+    for (const t of textos) if (t) parseXtreamEm(t, canais, filmes, seriesMap);
+    xtreamCache = { canais, filmes, series: [...seriesMap.values()] };
+    return xtreamCache;
+  }
   const urlM3u = () => { try { return localStorage.getItem('oc_m3u') || M3U_PADRAO; } catch (e) { return M3U_PADRAO; } };
   // Lista de filmes e séries em M3U (VOD): a nossa por padrão; quem quiser pode trocar em localStorage ('oc_vodm3u').
   const VOD_M3U_PADRAO = '/listas/vod.m3u';
@@ -52,7 +105,7 @@
   async function limparCache() {
     let apagou = false;
     try { if ('caches' in window) apagou = await caches.delete(CACHE); } catch (e) { /* sem cache */ }
-    canais = null; indice = null; bases = null; idiomaMapa = null; vodM3uCache = null;
+    canais = null; indice = null; bases = null; idiomaMapa = null; vodM3uCache = null; xtreamCache = null;
     for (const k of Object.keys(filtros)) delete filtros[k];
     for (const k of Object.keys(fileirasCache)) delete fileirasCache[k];
     buscaLetra = ''; buscaChaves = []; buscaLinhas = [];
@@ -152,19 +205,21 @@
 
   async function loadChannels() {
     if (canais && canais.length) return canais;
-    const [m3u, extra] = await Promise.all([get(urlM3u()), get(CANAIS_M3U_EXTRA)]);
+    const [m3u, extra, xt] = await Promise.all([get(urlM3u()), get(CANAIS_M3U_EXTRA), carregarXtream()]);
     let lista = [];
     if (m3u && /^\uFEFF?#EXTM3U/i.test(m3u.trim())) lista = lerM3u(m3u);
     if (!lista.length) lista = lerCatalogoTxt(await get(CANAIS + 'catalogo.txt'));
-    if (extra && /^\uFEFF?#EXTM3U/i.test(extra.trim())) {
-      const porNome = new Map(lista.map((c) => [normalizar(c.name), c]));
-      for (const c of lerM3u(extra)) {
+    const porNome = new Map(lista.map((c) => [normalizar(c.name), c]));
+    const somar = (cs) => {
+      for (const c of cs) {
         const key = normalizar(c.name);
         const ex = porNome.get(key);
         if (ex) { for (const s of c.sources) if (!ex.sources.some((x) => x.url === s.url)) ex.sources.push(s); }
         else { lista.push(c); porNome.set(key, c); }
       }
-    }
+    };
+    if (extra && /^\uFEFF?#EXTM3U/i.test(extra.trim())) somar(lerM3u(extra));
+    somar(xt.canais);
     canais = lista;
     return canais;
   }
@@ -399,16 +454,16 @@
     const textos = await Promise.all([get(urlVodM3u()), get(VOD_M3U_EXTRA), get(VOD_M3U_EXTRA2)]);
     const filmes = [], seriesOut = [];
     const vistoFilme = new Set();
-    for (const t of textos) {
-      if (!t || !/^\uFEFF?#EXTM3U/i.test(t.trim())) continue;
-      const d = parseVodM3u(t);
-      for (const f of d.filmes) {
+    const somarFilmes = (lista) => {
+      for (const f of lista) {
         const k = normalizar(f.title) + '|' + f.yearInt;
         if (vistoFilme.has(k)) continue;
         vistoFilme.add(k);
         filmes.push(f);
       }
-      for (const s of d.series) {
+    };
+    const somarSeries = (lista) => {
+      for (const s of lista) {
         const key = normalizar(s.title);
         let ex = seriesOut.find((x) => normalizar(x.title) === key);
         if (!ex) { ex = { title: s.title, poster: s.poster, temporadas: {} }; seriesOut.push(ex); }
@@ -418,7 +473,16 @@
           Object.assign(ex.temporadas[season], s.temporadas[season]);
         }
       }
+    };
+    for (const t of textos) {
+      if (!t || !/^\uFEFF?#EXTM3U/i.test(t.trim())) continue;
+      const d = parseVodM3u(t);
+      somarFilmes(d.filmes);
+      somarSeries(d.series);
     }
+    const xt = await carregarXtream();
+    somarFilmes(xt.filmes);
+    somarSeries(xt.series);
     vodM3uCache = (filmes.length || seriesOut.length) ? { filmes, series: seriesOut } : false;
     return vodM3uCache;
   }

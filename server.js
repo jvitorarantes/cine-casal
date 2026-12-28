@@ -8,6 +8,7 @@ const fs = require('fs');
 const os = require('os');
 const tls = require('tls');
 const express = require('express');
+const compression = require('compression');
 const { Server } = require('socket.io');
 
 const PORT = process.env.PORT || 3000;
@@ -20,6 +21,8 @@ const server = http.createServer(app);
 // Pings mais folgados: redes de celular travam por alguns segundos sem que a conexão tenha realmente caído.
 const io = new Server(server, { pingInterval: 20000, pingTimeout: 45000 });
 
+// as listas .m3u ficaram grandes; comprimir ajuda muito no celular (o tipo audio/x-mpegurl não entra no filtro padrão)
+app.use(compression({ filter: (req, res) => /\.m3u$/i.test(req.path) || compression.filter(req, res) }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ------------------------------------------------------------------ repasse de vídeo http -> https
