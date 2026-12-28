@@ -9,6 +9,7 @@
   const urlM3u = () => { try { return localStorage.getItem('oc_m3u') || M3U_PADRAO; } catch (e) { return M3U_PADRAO; } };
   // Lista de filmes e séries em M3U (VOD): a nossa por padrão; quem quiser pode trocar em localStorage ('oc_vodm3u').
   const VOD_M3U_PADRAO = '/listas/vod.m3u';
+  const VOD_M3U_EXTRA = '/listas/vod2.m3u';   // segunda lista de filmes, somada à primeira
   const urlVodM3u = () => { try { return localStorage.getItem('oc_vodm3u') || VOD_M3U_PADRAO; } catch (e) { return VOD_M3U_PADRAO; } };
   const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
   const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
@@ -282,7 +283,7 @@
     const vd = await carregarVodM3u();
     if (vd) {
       const todos = [
-        ...vd.filmes.map((f) => ({ title: f.title, category: 'filmes', letter: '', year: f.year, poster: f.poster, backdrop: f.poster, series: false })),
+        ...vd.filmes.map((f) => ({ title: f.title, category: 'filmes', letter: '', year: f.year, poster: f.poster, backdrop: f.poster, series: false, m3uUrl: f.url })),
         ...vd.series.map((s) => ({ title: s.title, category: 'series', letter: '', year: '', poster: s.poster, backdrop: s.poster, series: true })),
       ];
       const out = [];
@@ -344,12 +345,8 @@
         };
       } else if (!line.startsWith('#') && info) {
         const url = line.trim();
-        if (info.group === 'Filmes' && info.titulo) {
-          const anoM = /\((\d{4})\)\s*$/.exec(info.titulo);
-          const yearInt = anoM ? parseInt(anoM[1], 10) : 0;
-          const title = anoM ? info.titulo.slice(0, anoM.index).trim() : info.titulo;
-          if (title) filmes.push({ title, year: yearInt ? String(yearInt) : '', yearInt, poster: info.logo, genre: info.sub, url });
-        } else if (info.group === 'Seriado' && info.sub) {
+        const ehSerie = info.group === 'Seriado' && !!info.sub && /T\s*0*\d+\s*\|\s*EP\s*0*\d+|EP\s*0*\d+/i.test(info.titulo);
+        if (ehSerie) {
           const se = parseSerieEpisodio(info.titulo);
           if (se && se.episode > 0) {
             const key = normalizar(info.sub);
@@ -359,6 +356,24 @@
             if (!s.temporadas[se.season]) s.temporadas[se.season] = {};
             s.temporadas[se.season][se.episode] = url;
           }
+        } else if (info.titulo) {
+          // Filme, em qualquer lista: título com "(Ano)" ou "- Ano" no final; gênero vem de pltv-subgroup ou group-title,
+          // exceto quando esse campo só repete "Filmes"/"Seriado" (não é um gênero de verdade).
+          const limpo = info.titulo.replace(/\[\/?[A-Za-z]+[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+          if (limpo && limpo.length > 1) {
+            let m = /\((\d{4})\)\s*$/.exec(limpo);
+            let yearInt = 0, title = limpo;
+            if (m) { yearInt = parseInt(m[1], 10); title = limpo.slice(0, m.index).trim(); }
+            else {
+              m = /[-–]\s*(\d{4})\s*$/.exec(limpo);
+              if (m) { yearInt = parseInt(m[1], 10); title = limpo.slice(0, m.index).trim().replace(/^\+\s*/, ''); }
+            }
+            const genreBruto = info.sub || info.group || '';
+            const genreOk = !!genreBruto && !/^(filmes?|seriado)$/i.test(genreBruto);
+            if (title && (yearInt > 0 || genreOk)) {
+              filmes.push({ title, year: yearInt ? String(yearInt) : '', yearInt, poster: info.logo, genre: genreOk ? genreBruto : '', url });
+            }
+          }
         }
         info = null;
       }
@@ -367,10 +382,30 @@
   }
   async function carregarVodM3u() {
     if (vodM3uCache !== null) return vodM3uCache;
-    const t = await get(urlVodM3u());
-    if (!t || !/^\uFEFF?#EXTM3U/i.test(t.trim())) { vodM3uCache = false; return false; }
-    const d = parseVodM3u(t);
-    vodM3uCache = (d.filmes.length || d.series.length) ? d : false;
+    const textos = await Promise.all([get(urlVodM3u()), get(VOD_M3U_EXTRA)]);
+    const filmes = [], seriesOut = [];
+    const vistoFilme = new Set();
+    for (const t of textos) {
+      if (!t || !/^\uFEFF?#EXTM3U/i.test(t.trim())) continue;
+      const d = parseVodM3u(t);
+      for (const f of d.filmes) {
+        const k = normalizar(f.title) + '|' + f.yearInt;
+        if (vistoFilme.has(k)) continue;
+        vistoFilme.add(k);
+        filmes.push(f);
+      }
+      for (const s of d.series) {
+        const key = normalizar(s.title);
+        let ex = seriesOut.find((x) => normalizar(x.title) === key);
+        if (!ex) { ex = { title: s.title, poster: s.poster, temporadas: {} }; seriesOut.push(ex); }
+        if (!ex.poster && s.poster) ex.poster = s.poster;
+        for (const season of Object.keys(s.temporadas)) {
+          if (!ex.temporadas[season]) ex.temporadas[season] = {};
+          Object.assign(ex.temporadas[season], s.temporadas[season]);
+        }
+      }
+    }
+    vodM3uCache = (filmes.length || seriesOut.length) ? { filmes, series: seriesOut } : false;
     return vodM3uCache;
   }
   async function filtrosVodM3u(cat) {
@@ -378,13 +413,26 @@
     if (!d) return null;
     if (cat === 'filmes') {
       if (!d.filmes.length) return null;
-      const generos = [...new Set(d.filmes.map((f) => f.genre).filter(Boolean))];
-      const idx = new Map(generos.map((g, i) => [g, i]));
-      const itens = d.filmes.map((f) => ({
-        title: f.title, year: f.year, yearInt: f.yearInt, poster: f.poster, backdrop: f.poster,
-        genres: f.genre && idx.has(f.genre) ? String(idx.get(f.genre)) : '', rating: 0, pop: 0,
-        letter: '', category: 'filmes', series: false, m3uUrl: f.url,
-      }));
+      // Duas listas podem nomear o mesmo gênero diferente ("Ação"/"Acao"): agrupa pela forma sem acento,
+      // preferindo o rótulo acentuado quando aparece em algum dos dois.
+      const temAcento = (s) => /[^\u0000-\u007f]/.test(s);
+      const chaveGen = new Map();   // normalizado -> { label, i }
+      const generos = [];
+      for (const f of d.filmes) {
+        if (!f.genre) continue;
+        const k = normalizar(f.genre);
+        let g = chaveGen.get(k);
+        if (!g) { g = { label: f.genre, i: generos.length }; chaveGen.set(k, g); generos.push(f.genre); }
+        else if (!temAcento(g.label) && temAcento(f.genre)) { g.label = f.genre; generos[g.i] = f.genre; }
+      }
+      const itens = d.filmes.map((f) => {
+        const g = f.genre ? chaveGen.get(normalizar(f.genre)) : null;
+        return {
+          title: f.title, year: f.year, yearInt: f.yearInt, poster: f.poster, backdrop: f.poster,
+          genres: g ? String(g.i) : '', rating: 0, pop: 0,
+          letter: '', category: 'filmes', series: false, m3uUrl: f.url,
+        };
+      });
       return { generos, itens };
     }
     if (cat === 'series') {
