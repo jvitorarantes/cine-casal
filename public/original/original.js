@@ -127,7 +127,7 @@
   function card(v, rank) {
     const abrir = () => ficha(v);
     return h('div', { class: 'card', tabindex: '0', onclick: abrir, onkeydown: (ev) => { if (ev.key === 'Enter') abrir(); } },
-      v.poster ? h('img', { src: v.poster, alt: '', loading: 'lazy' }) : h('div', { class: 'sem' }),
+      v.poster ? h('img', { src: v.poster, alt: '', loading: 'lazy', onerror: (ev) => { ev.target.replaceWith(h('div', { class: 'sem' })); } }) : h('div', { class: 'sem' }),
       rank ? h('span', { class: 'rank', text: rank }) : null,
       h('div', { class: 't', text: v.title }));
   }
@@ -145,6 +145,12 @@
     if (cont.length) out.push(fileira('Continuar assistindo', cont));
     const fav = favVods().filter((v) => v.category === cat);
     if (fav.length) out.push(fileira('Minha lista', fav));
+    if (cat === 'filmes') {
+      const f = await D.loadFiltros(cat);
+      if (g !== geracao) return;
+      const lanc2026 = f.itens.filter((v) => v.yearInt === 2026).sort((a, b) => a.title.localeCompare(b.title));
+      if (lanc2026.length) out.push(fileira('Lançamentos 2026', lanc2026));
+    }
     // Top 10: um de cada título
     for (const r of rows) {
       const vistos = new Set(); const itens = [];
@@ -189,7 +195,7 @@
     const g = geracao;
     const ult = ultimo(v);
     const capaSrc = v.backdrop || v.poster || '';
-    const capa = capaSrc ? h('img', { class: 'capa', src: capaSrc, alt: '' }) : h('div', { class: 'capa' });
+    const capa = capaSrc ? h('img', { class: 'capa', src: capaSrc, alt: '', onerror: (ev) => { ev.target.replaceWith(h('div', { class: 'capa' })); } }) : h('div', { class: 'capa' });
     const bt = h('div', { class: 'bt' });
     const eps = h('div');
     const info = h('div', { class: 'info' }, h('h1', { text: v.title }),
@@ -245,9 +251,16 @@
     pl.classList.remove('oculto'); document.body.style.overflow = 'hidden';
     titulo.textContent = titulo_;
     fila = D.paraWeb ? D.paraWeb(urls) : urls;
-    if (!fila.length) fila = urls;
     idx = 0; ctx = extra || null;
     prox.classList.toggle('oculto', !(ctx && ctx.v && ctx.v.series));
+    if (!fila.length) {
+      // Só tem fonte http e a página é https: o navegador bloqueia (conteúdo misto). Avisa, em vez de tentar à toa.
+      if (location.protocol === 'https:' && urls.length && urls.every((u) => /^http:\/\//i.test(u))) {
+        status.textContent = 'Este vídeo só existe em http e o navegador bloqueia isso numa página https.\nFunciona no app Android e na Roku.';
+        return;
+      }
+      fila = urls;
+    }
     tentar();
   }
 

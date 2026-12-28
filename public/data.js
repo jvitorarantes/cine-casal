@@ -8,7 +8,8 @@
   const M3U_PADRAO = '/listas/canais.m3u';
   const CANAIS_M3U_EXTRA = '/listas/brazil.m3u';   // segunda lista de canais, somada à primeira
   // Listas no formato Xtream (a URL diz o tipo: /live/, /movie/ ou /series/), com canais e VOD misturados.
-  const XTREAM_LISTAS = ['/listas/xtream1.m3u', '/listas/xtream2.m3u'];
+  // fenixplay (xtream2) primeiro: é a mais atualizada, então ganha em caso de filme/série repetido.
+  const XTREAM_LISTAS = ['/listas/xtream2.m3u', '/listas/xtream1.m3u'];
   let xtreamCache = null;
   function parseXtreamEm(text, canais, filmes, seriesMap) {
     let info = null;
@@ -454,8 +455,12 @@
     const textos = await Promise.all([get(urlVodM3u()), get(VOD_M3U_EXTRA), get(VOD_M3U_EXTRA2)]);
     const filmes = [], seriesOut = [];
     const vistoFilme = new Set();
+    // Numa página https, vídeo http é bloqueado pelo navegador (conteúdo misto). Sem essa fonte pra tentar de verdade,
+    // melhor nem listar do que mostrar um filme/episódio que nunca vai tocar.
+    const podeWeb = (u) => typeof location === 'undefined' || location.protocol !== 'https:' || /^https:\/\//i.test(u);
     const somarFilmes = (lista) => {
       for (const f of lista) {
+        if (!podeWeb(f.url)) continue;
         const k = normalizar(f.title) + '|' + f.yearInt;
         if (vistoFilme.has(k)) continue;
         vistoFilme.add(k);
@@ -464,25 +469,35 @@
     };
     const somarSeries = (lista) => {
       for (const s of lista) {
+        const temporadasOk = {};
+        for (const season of Object.keys(s.temporadas)) {
+          const eps = {};
+          for (const ep of Object.keys(s.temporadas[season])) {
+            const url = s.temporadas[season][ep];
+            if (podeWeb(url)) eps[ep] = url;
+          }
+          if (Object.keys(eps).length) temporadasOk[season] = eps;
+        }
+        if (!Object.keys(temporadasOk).length) continue;
         const key = normalizar(s.title);
         let ex = seriesOut.find((x) => normalizar(x.title) === key);
         if (!ex) { ex = { title: s.title, poster: s.poster, temporadas: {} }; seriesOut.push(ex); }
         if (!ex.poster && s.poster) ex.poster = s.poster;
-        for (const season of Object.keys(s.temporadas)) {
+        for (const season of Object.keys(temporadasOk)) {
           if (!ex.temporadas[season]) ex.temporadas[season] = {};
-          Object.assign(ex.temporadas[season], s.temporadas[season]);
+          Object.assign(ex.temporadas[season], temporadasOk[season]);
         }
       }
     };
+    const xt = await carregarXtream();
+    somarFilmes(xt.filmes);
+    somarSeries(xt.series);
     for (const t of textos) {
       if (!t || !/^\uFEFF?#EXTM3U/i.test(t.trim())) continue;
       const d = parseVodM3u(t);
       somarFilmes(d.filmes);
       somarSeries(d.series);
     }
-    const xt = await carregarXtream();
-    somarFilmes(xt.filmes);
-    somarSeries(xt.series);
     vodM3uCache = (filmes.length || seriesOut.length) ? { filmes, series: seriesOut } : false;
     return vodM3uCache;
   }
