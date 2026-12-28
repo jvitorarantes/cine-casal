@@ -1,10 +1,12 @@
-# The Original TV para Roku (v4.2.19 — design 2.0)
+# The Original TV para Roku (v4.2.20 — design 2.0)
 
 Código-fonte do app Roku (BrightScript / SceneGraph). Para instalar: compacte o **conteúdo** desta pasta
 (`manifest`, `source`, `components`, `images`, `fonts` na raiz do zip) e envie pelo modo desenvolvedor da Roku.
 
 ```bash
 cd roku && zip -qr -X ../TheOriginalTV-Roku.zip manifest source components imagesNovidades da 4.2.4: o botão "Próximo episódio" não usa mais o símbolo ▲, que a fonte do Roku não tem e aparecia quebrado.
+
+Novidades da 4.2.20: canais ao vivo voltam a funcionar, lendo a lista M3U que você enviou (hospedada em cine-casal.onrender.com/listas/canais.m3u). Filmes e séries continuam sem fonte, pois essa lista ainda está fora do ar.
 
 Novidades da 4.2.19: as listas de canais e de filmes/séries agora vêm de mix-canais.pages.dev e mix-filmes.pages.dev (quem tinha as antigas é migrado sozinho).
 
