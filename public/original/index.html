@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Original TV</title>
+  <meta name="theme-color" content="#0b0b10">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-title" content="Original TV">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="preconnect" href="https://mix-filmes.pages.dev" crossorigin>
+  <link rel="preconnect" href="https://mix-canais.pages.dev" crossorigin>
+  <link rel="stylesheet" href="original.css">
+</head>
+<body>
+  <header>
+    <div class="marca">THE ORIGINAL <b>TV</b></div>
+    <nav id="abas"></nav>
+  </header>
+  <main id="tela"></main>
+
+  <div id="player" class="oculto">
+    <video id="vid" playsinline webkit-playsinline controls autoplay></video>
+    <div id="p-barra">
+      <button id="p-voltar">‹ Voltar</button>
+      <span id="p-titulo"></span>
+      <button id="p-prox" class="oculto">Próximo ›</button>
+    </div>
+    <div id="p-status"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="../data.js"></script>
+  <script src="original.js"></script>
+</body>
+</html>
