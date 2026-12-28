@@ -46,8 +46,8 @@ server.js      servidor das salas (Express + Socket.IO)
 
 Listas lidas diretamente pelo navegador:
 
-- Canais: `https://canais-saimo.pages.dev/catalogo.txt`
-- Filmes e séries: `https://filmes-saimo.pages.dev/` (`roku/indice.txt`, `roku/filtros-<cat>.txt`, `filmes-<L>.txt`, `series-<L>.txt`...)
+- Canais: `https://mix-canais.pages.dev/catalogo.txt`
+- Filmes e séries: `https://mix-filmes.pages.dev/` (`roku/indice.txt`, `roku/filtros-<cat>.txt`, `filmes-<L>.txt`, `series-<L>.txt`...)
 
 Se os endereços mudarem, edite `CANAIS`/`FILMES` em `public/data.js`.
 

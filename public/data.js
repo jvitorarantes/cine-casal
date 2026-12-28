@@ -2,8 +2,8 @@
 // Lê as duas listas (canais e filmes/séries) e descobre os links de vídeo.
 // É a versão em JavaScript do Repo.java do app Android; o formato dos arquivos está em docs/02-FORMATO-DAS-LISTAS.md.
 (function () {
-  const CANAIS = 'https://canais-saimo.pages.dev/';
-  const FILMES = 'https://filmes-saimo.pages.dev/';
+  const CANAIS = 'https://mix-canais.pages.dev/';
+  const FILMES = 'https://mix-filmes.pages.dev/';
   const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
   const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
 
