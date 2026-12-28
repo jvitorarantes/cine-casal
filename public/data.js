@@ -7,6 +7,9 @@
   // Lista de canais em M3U: a nossa (hospedada aqui) por padrão; quem quiser pode trocar em localStorage ('oc_m3u').
   const M3U_PADRAO = '/listas/canais.m3u';
   const urlM3u = () => { try { return localStorage.getItem('oc_m3u') || M3U_PADRAO; } catch (e) { return M3U_PADRAO; } };
+  // Lista de filmes e séries em M3U (VOD): a nossa por padrão; quem quiser pode trocar em localStorage ('oc_vodm3u').
+  const VOD_M3U_PADRAO = '/listas/vod.m3u';
+  const urlVodM3u = () => { try { return localStorage.getItem('oc_vodm3u') || VOD_M3U_PADRAO; } catch (e) { return VOD_M3U_PADRAO; } };
   const CATS = ['filmes', 'series', 'animes', 'doramas', 'novelas', 'kids'];
   const CAT_NOMES = { filmes: 'Filmes', series: 'Séries', animes: 'Animes', doramas: 'Doramas', novelas: 'Novelas', kids: 'Kids' };
 
@@ -46,7 +49,7 @@
   async function limparCache() {
     let apagou = false;
     try { if ('caches' in window) apagou = await caches.delete(CACHE); } catch (e) { /* sem cache */ }
-    canais = null; indice = null; bases = null; idiomaMapa = null;
+    canais = null; indice = null; bases = null; idiomaMapa = null; vodM3uCache = null;
     for (const k of Object.keys(filtros)) delete filtros[k];
     for (const k of Object.keys(fileirasCache)) delete fileirasCache[k];
     buscaLetra = ''; buscaChaves = []; buscaLinhas = [];
@@ -182,6 +185,10 @@
   const filtros = {};   // cat -> { generos, itens }
   async function loadFiltros(cat) {
     if (filtros[cat]) return filtros[cat];
+    if (cat === 'filmes' || cat === 'series') {
+      const m = await filtrosVodM3u(cat);
+      if (m) { filtros[cat] = m; return m; }
+    }
     await loadIndex();
     const t = await get(FILMES + 'roku/filtros-' + cat + '.txt');
     const generos = [], itens = [];
@@ -272,6 +279,19 @@
   async function buscar(q) {
     const palavras = normalizar(q).split(' ').filter(Boolean);
     if (!palavras.length) return [];
+    const vd = await carregarVodM3u();
+    if (vd) {
+      const todos = [
+        ...vd.filmes.map((f) => ({ title: f.title, category: 'filmes', letter: '', year: f.year, poster: f.poster, backdrop: f.poster, series: false })),
+        ...vd.series.map((s) => ({ title: s.title, category: 'series', letter: '', year: '', poster: s.poster, backdrop: s.poster, series: true })),
+      ];
+      const out = [];
+      for (const v of todos) {
+        const t = ' ' + normalizar(v.title);
+        if (palavras.every((w) => t.includes(' ' + w))) { out.push(v); if (out.length >= 120) break; }
+      }
+      return out;
+    }
     await loadIndex();
     const principal = palavras.find((w) => !VAZIAS.has(w)) || palavras[0];
     const ini = principal[0];
@@ -293,6 +313,93 @@
       out.push({ title: p[0], category: p[1], letter: p[2], year: p[3], poster: img(p[4], capa), backdrop: img(p[4], CAPA_GRANDE), series: p[1] !== 'filmes' });
     }
     return out;
+  }
+
+  // -------------------------------------------------------- VOD em lista M3U
+  // Formato (ex.: exportado de players tipo "Cinema"): #EXTINF com group-title "Filmes"/"Seriado" e
+  // pltv-subgroup (gênero, nos filmes; nome da série, nas séries); episódio no título como "T1|EP01" ou só "EP01".
+  let vodM3uCache = null;
+  function parseSerieEpisodio(raw) {
+    let m = /T\s*0*(\d+)\s*\|\s*EP\s*0*(\d+)/i.exec(raw);
+    if (m) return { season: parseInt(m[1], 10) || 1, episode: parseInt(m[2], 10) || 0 };
+    m = /EP\s*0*(\d+)/i.exec(raw);
+    if (m) return { season: 1, episode: parseInt(m[1], 10) || 0 };
+    return null;
+  }
+  function parseVodM3u(text) {
+    const filmes = [];
+    const seriesMap = new Map();
+    let info = null;
+    for (const raw of text.split('\n')) {
+      const line = raw.replace(/\r$/, '');
+      if (!line.trim()) continue;
+      if (line.startsWith('#EXTINF')) {
+        const logoM = /tvg-logo="([^"]*)"/i.exec(line);
+        const groupM = /group-title="([^"]*)"/i.exec(line);
+        const subM = /pltv-subgroup="([^"]*)"/i.exec(line);
+        const virgula = line.lastIndexOf(',');
+        info = {
+          logo: (logoM && logoM[1].trim()) || '', group: (groupM && groupM[1].trim()) || '',
+          sub: (subM && subM[1].trim()) || '', titulo: virgula >= 0 ? line.slice(virgula + 1).trim() : '',
+        };
+      } else if (!line.startsWith('#') && info) {
+        const url = line.trim();
+        if (info.group === 'Filmes' && info.titulo) {
+          const anoM = /\((\d{4})\)\s*$/.exec(info.titulo);
+          const yearInt = anoM ? parseInt(anoM[1], 10) : 0;
+          const title = anoM ? info.titulo.slice(0, anoM.index).trim() : info.titulo;
+          if (title) filmes.push({ title, year: yearInt ? String(yearInt) : '', yearInt, poster: info.logo, genre: info.sub, url });
+        } else if (info.group === 'Seriado' && info.sub) {
+          const se = parseSerieEpisodio(info.titulo);
+          if (se && se.episode > 0) {
+            const key = normalizar(info.sub);
+            let s = seriesMap.get(key);
+            if (!s) { s = { title: info.sub, poster: info.logo, temporadas: {} }; seriesMap.set(key, s); }
+            if (!s.poster && info.logo) s.poster = info.logo;
+            if (!s.temporadas[se.season]) s.temporadas[se.season] = {};
+            s.temporadas[se.season][se.episode] = url;
+          }
+        }
+        info = null;
+      }
+    }
+    return { filmes, series: [...seriesMap.values()] };
+  }
+  async function carregarVodM3u() {
+    if (vodM3uCache !== null) return vodM3uCache;
+    const t = await get(urlVodM3u());
+    if (!t || !/^\uFEFF?#EXTM3U/i.test(t.trim())) { vodM3uCache = false; return false; }
+    const d = parseVodM3u(t);
+    vodM3uCache = (d.filmes.length || d.series.length) ? d : false;
+    return vodM3uCache;
+  }
+  async function filtrosVodM3u(cat) {
+    const d = await carregarVodM3u();
+    if (!d) return null;
+    if (cat === 'filmes') {
+      if (!d.filmes.length) return null;
+      const generos = [...new Set(d.filmes.map((f) => f.genre).filter(Boolean))];
+      const idx = new Map(generos.map((g, i) => [g, i]));
+      const itens = d.filmes.map((f) => ({
+        title: f.title, year: f.year, yearInt: f.yearInt, poster: f.poster, backdrop: f.poster,
+        genres: f.genre && idx.has(f.genre) ? String(idx.get(f.genre)) : '', rating: 0, pop: 0,
+        letter: '', category: 'filmes', series: false, m3uUrl: f.url,
+      }));
+      return { generos, itens };
+    }
+    if (cat === 'series') {
+      if (!d.series.length) return null;
+      const itens = d.series.map((s) => ({
+        title: s.title, year: '', yearInt: 0, poster: s.poster, backdrop: s.poster,
+        genres: '', rating: 0, pop: 0, letter: '', category: 'series', series: true,
+      }));
+      return { generos: [], itens };
+    }
+    return null;
+  }
+  function buscarSerieM3uPorTitulo(d, title) {
+    const key = normalizar(title);
+    return d.series.find((s) => normalizar(s.title) === key) || null;
   }
 
   // ---------------------------------------------- Resolução dos links de vídeo
@@ -416,6 +523,11 @@
   }
 
   async function blocoSerie(v) {
+    const vd = await carregarVodM3u();
+    if (vd) {
+      const s = buscarSerieM3uPorTitulo(vd, v.title);
+      if (s) return { __m3u: true, temporadas: s.temporadas };
+    }
     const L = letraArquivo(v);
     const idx = await get(FILMES + 'series-' + L + '.txt');
     let pedaco = 0;
@@ -429,6 +541,13 @@
   }
 
   function episodios(bloco) {
+    if (bloco && bloco.__m3u) {
+      const m = new Map();
+      for (const sKey of Object.keys(bloco.temporadas).sort((a, b) => Number(a) - Number(b))) {
+        m.set(Number(sKey), Object.keys(bloco.temporadas[sKey]).map(Number).sort((a, b) => a - b));
+      }
+      return m;
+    }
     const m = new Map();
     for (const raw of bloco.split('\n')) {
       const f = raw.trim().split('\t');
@@ -444,6 +563,7 @@
   }
 
   async function resolverFilme(v, prefTag) {
+    if (v.m3uUrl) return { urls: [v.m3uUrl], hasPref: true };
     const t = await get(FILMES + 'filmes-' + letraArquivo(v) + '.txt');
     const linha = t ? acharLinha(t, v.title) : null;
     if (!linha) return { urls: [], hasPref: false };
@@ -456,17 +576,27 @@
   }
 
   async function resolverEpisodio(v, bloco, season, episode, prefTag) {
-    return deBloco(bloco || (await blocoSerie(v)), season, episode, prefTag);
+    const b = bloco || (await blocoSerie(v));
+    if (b && b.__m3u) {
+      const url = b.temporadas[String(season)] && b.temporadas[String(season)][String(episode)];
+      return { urls: url ? [url] : [], hasPref: !!url };
+    }
+    return deBloco(b, season, episode, prefTag);
   }
 
   function urlM3uAtual() { return urlM3u(); }
   function setUrlM3u(u) {
     try { if (u && u.trim()) localStorage.setItem('oc_m3u', u.trim()); else localStorage.removeItem('oc_m3u'); } catch (e) { /* sem armazenamento */ }
   }
+  function urlVodM3uAtual() { return urlVodM3u(); }
+  function setUrlVodM3u(u) {
+    try { if (u && u.trim()) localStorage.setItem('oc_vodm3u', u.trim()); else localStorage.removeItem('oc_vodm3u'); } catch (e) { /* sem armazenamento */ }
+  }
 
   window.TVData = {
     CATS, CAT_NOMES, isHttps, loadChannels, loadIndex, loadFiltros, rows, filtrar, buscar, normalizar,
     blocoSerie, episodios, resolverFilme, resolverEpisodio, limparCache, get, FILMES, CANAIS, paraWeb,
     urlM3uAtual, setUrlM3u, M3U_PADRAO,
+    urlVodM3uAtual, setUrlVodM3u, VOD_M3U_PADRAO,
   };
 })();

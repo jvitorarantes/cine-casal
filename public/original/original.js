@@ -67,10 +67,10 @@
 
   function telaAjustes() {
     const campo = h('input', { type: 'text', value: D.urlM3uAtual() });
-    const info = aviso('Endereço da lista de canais (.m3u).\nDeixe em branco para usar a lista padrão.');
-    info.style.padding = '8px 14px';
+    const campoVod = h('input', { type: 'text', value: D.urlVodM3uAtual() });
     const salvar = h('button', { class: 'chip on', text: 'Salvar e recarregar', onclick: () => {
       D.setUrlM3u(campo.value);
+      D.setUrlVodM3u(campoVod.value);
       D.limparCache();
       ir('ajustes');
     } });
@@ -80,8 +80,12 @@
     tela.replaceChildren(
       h('div', { style: 'padding:14px' },
         h('h2', { text: 'Lista de canais' }),
-        campo, h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, salvar, limpar), cacheMsg),
-      info);
+        h('div', { class: 'sub', text: 'Endereço .m3u. Deixe em branco para usar a lista padrão.' }),
+        campo,
+        h('h2', { text: 'Lista de filmes e séries', style: 'margin-top:18px' }),
+        h('div', { class: 'sub', text: 'Endereço .m3u. Deixe em branco para usar a lista padrão.' }),
+        campoVod,
+        h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, salvar, limpar), cacheMsg));
   }
 
   // ---------------------------------------------------------------- Ao vivo
@@ -184,7 +188,8 @@
   async function ficha(v) {
     const g = geracao;
     const ult = ultimo(v);
-    const capa = h('img', { class: 'capa', src: v.backdrop || v.poster || '', alt: '' });
+    const capaSrc = v.backdrop || v.poster || '';
+    const capa = capaSrc ? h('img', { class: 'capa', src: capaSrc, alt: '' }) : h('div', { class: 'capa' });
     const bt = h('div', { class: 'bt' });
     const eps = h('div');
     const info = h('div', { class: 'info' }, h('h1', { text: v.title }),
