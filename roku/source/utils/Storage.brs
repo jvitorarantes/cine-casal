@@ -77,8 +77,8 @@ function GetDefaultPreferences() as Object
         pularAutomatico: true,
         pinParental: "1010",
         ultimoCanal: "",
-        urlCanais: "https://canais-saimo.pages.dev",
-        urlFilmes: "https://filmes-saimo.pages.dev"
+        urlCanais: "https://mix-canais.pages.dev",
+        urlFilmes: "https://mix-filmes.pages.dev"
     }
 end function
 
@@ -100,6 +100,10 @@ function LoadPreferences() as Object
             end for
         end if
     end if
+    ' Migração: quem tinha as listas antigas (saimo) passa para as novas (mix).
+    novos = GetDefaultPreferences()
+    if defaults.urlCanais <> invalid and Instr(1, defaults.urlCanais, "canais-saimo") > 0 then defaults.urlCanais = novos.urlCanais
+    if defaults.urlFilmes <> invalid and Instr(1, defaults.urlFilmes, "filmes-saimo") > 0 then defaults.urlFilmes = novos.urlFilmes
     if defaults.urlCanais <> invalid and defaults.urlCanais <> "" then
         defaults.urlCanais = NormalizarEnderecoOriginal(defaults.urlCanais)
     end if
