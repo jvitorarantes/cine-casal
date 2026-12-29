@@ -6,7 +6,6 @@
   const FILMES = 'https://mix-filmes.pages.dev/';
   // Lista de canais em M3U: a nossa (hospedada aqui) por padrão; quem quiser pode trocar em localStorage ('oc_m3u').
   const M3U_PADRAO = '/listas/canais.m3u';
-  const CANAIS_M3U_EXTRA = '/listas/brazil.m3u';   // segunda lista de canais, somada à primeira
   // Listas no formato Xtream (a URL diz o tipo: /live/, /movie/ ou /series/), com canais e VOD misturados.
   // fenixplay (xtream2) primeiro: é a mais atualizada, então ganha em caso de filme/série repetido.
   const XTREAM_LISTAS = ['/listas/xtream2.m3u', '/listas/xtream1.m3u'];
@@ -212,23 +211,13 @@
     return out;
   }
 
+  // Por pedido do usuário, a lista de canais é só a "Popular Brazil IPTV" (canais.m3u) — nada somado por cima.
   async function loadChannels() {
     if (canais && canais.length) return canais;
-    const [m3u, extra, xt] = await Promise.all([get(urlM3u()), get(CANAIS_M3U_EXTRA), carregarXtream()]);
+    const m3u = await get(urlM3u());
     let lista = [];
     if (m3u && /^\uFEFF?#EXTM3U/i.test(m3u.trim())) lista = lerM3u(m3u);
     if (!lista.length) lista = lerCatalogoTxt(await get(CANAIS + 'catalogo.txt'));
-    const porNome = new Map(lista.map((c) => [normalizar(c.name), c]));
-    const somar = (cs) => {
-      for (const c of cs) {
-        const key = normalizar(c.name);
-        const ex = porNome.get(key);
-        if (ex) { for (const s of c.sources) if (!ex.sources.some((x) => x.url === s.url)) ex.sources.push(s); }
-        else { lista.push(c); porNome.set(key, c); }
-      }
-    };
-    if (extra && /^\uFEFF?#EXTM3U/i.test(extra.trim())) somar(lerM3u(extra));
-    somar(xt.canais);
     canais = lista;
     return canais;
   }
